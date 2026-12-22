@@ -12,4 +12,5 @@ A session can run on Claude Code, Antigravity or Devin instead of Rho's own loop
 - **Rho gives Devin the project's repository** from the branch's remote. A repository your Devin organization hasn't connected fails the turn, and says what to connect. An agent definition's `options: {repos: ""}` runs Devin without one.
 - **The platform is the one Devin setting Rho UI shows**, in the model panel, once a Devin session has run on that machine's Rho, and only until the session's first turn. Devin's persona and organization stay at Devin's defaults; an agent definition's `options:` can set them.
 - **Antigravity runs only in Plan or Bypass.** A new session opens on it only in one of those modes.
+- **Claude Code's adapter needs Node.js** on the session's machine. **Install** in the model picker puts Rho's own copy, about 400 MB, in `~/.rho/runtimes/claude-agent-acp`.
 - **A local daemon finds these programs on your login shell's `PATH`**, even when Rho UI opens from the Dock or an app menu.
