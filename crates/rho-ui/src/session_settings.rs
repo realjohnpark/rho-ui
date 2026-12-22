@@ -209,8 +209,6 @@ pub(crate) struct SessionSettings {
     listed_names: Rc<[ModelChoice]>,
     /// The latest `rho/runtime/list` request in flight, if any.
     runtimes_task: Option<Task<()>>,
-    /// Whether [`Self::runtimes`] came over an earlier connection.
-    runtimes_stale: bool,
     /// The installs of runtimes' programs, every connection's.
     installs: Entity<RuntimeInstalls>,
     _installs: Subscription,
@@ -293,7 +291,7 @@ enum Fetched {
     Listed(Vec<RuntimeInfo>, Option<Vec<ModelChoice>>),
     /// A daemon before rho 3.10.
     Unsupported,
-    Failed,
+    Failed(DaemonError),
 }
 
 impl Fetched {
@@ -301,7 +299,7 @@ impl Fetched {
         match daemon.list_runtimes().await {
             Ok(Some(runtimes)) => Self::Listed(runtimes, daemon.list_models().await.ok()),
             Ok(None) => Self::Unsupported,
-            Err(_) => Self::Failed,
+            Err(error) => Self::Failed(error),
         }
     }
 }
@@ -350,7 +348,6 @@ impl SessionSettings {
             runtimes: RuntimeList::Listing,
             listed_names: Rc::from([]),
             runtimes_task: None,
-            runtimes_stale: false,
             installs,
             _installs: changed,
             asked_models: ModelAsk::Unasked,
@@ -382,7 +379,6 @@ impl SessionSettings {
     /// the runtimes listed before. A lead lists them for the sessions it
     /// starts alone.
     fn list_runtimes(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) {
-        self.runtimes_stale = false;
         let daemon = self.daemon.clone();
         self.runtimes_task = Some(cx.spawn_in(window, async move |this, cx| {
             let fetched = Fetched::read(&daemon).await;
@@ -407,20 +403,12 @@ impl SessionSettings {
         if !event.on.is_of(&self.daemon) {
             return;
         }
-        let focused = self
-            .models
-            .as_ref()
-            .is_some_and(|picker| picker.list.read(cx).delegate().install_focused(window));
         if let Some(listed) = &event.listed {
             self.runtimes_task = None;
             self.show_runtimes(listed.clone(), window, cx);
             self.ask_models(window, cx);
         }
         self.show_catalog(window, cx);
-        // The keyboard would leave the panel with the button.
-        if focused && self.open && event.listed.is_some() {
-            self.focus_search(window, cx);
-        }
     }
 
     /// Has the session's daemon install `runtime`'s program.
@@ -430,13 +418,6 @@ impl SessionSettings {
             self.installs
                 .update(cx, |installs, cx| installs.start(runtime, daemon, cx));
         }
-    }
-
-    /// Shows or hides what a failed install of `runtime`'s program printed.
-    fn toggle_install_output(&self, runtime: Runtime, cx: &mut App) {
-        self.installs.update(cx, |installs, cx| {
-            installs.toggle_output(runtime, &self.daemon, cx);
-        });
     }
 
     /// Shows the runtimes as `fetched` lists them.
@@ -457,8 +438,10 @@ impl SessionSettings {
                 }))
             }
             Fetched::Unsupported => Some(RuntimeList::Unsupported),
-            Fetched::Failed if self.runtimes == RuntimeList::Listing => Some(RuntimeList::Unasked),
-            Fetched::Failed => None,
+            Fetched::Failed(_) if self.runtimes == RuntimeList::Listing => {
+                Some(RuntimeList::Unasked)
+            }
+            Fetched::Failed(_) => None,
         };
         if let Some(next) = next.filter(|next| *next != self.runtimes) {
             self.runtimes = next;
@@ -991,17 +974,30 @@ impl SessionSettings {
 
     /// Sends changes to `daemon` from now on, as once the session's
     /// machine connected again.
-    pub(crate) fn set_daemon(&mut self, daemon: Daemon) {
-        // Antigravity's models are asked for once per connection: a session
-        // followed again on the same one keeps what its ask found.
-        if !daemon.is_same_connection(&self.daemon) {
-            self.asked_models = ModelAsk::Unasked;
-            self.runtimes_stale = true;
+    pub(crate) fn set_daemon(
+        &mut self,
+        daemon: Daemon,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        // A session followed again on the same connection keeps what was
+        // asked for over it.
+        if daemon.is_same_connection(&self.daemon) {
+            self.daemon = daemon;
+            return;
         }
         self.daemon = daemon;
         self.runtimes_task = None;
+        // Antigravity's models are asked for once per connection.
+        self.asked_models = ModelAsk::Unasked;
         if self.runtimes == RuntimeList::Unsupported {
             self.runtimes = RuntimeList::Unasked;
+        }
+        // An install on the old connection is no longer known here.
+        self.show_catalog(window, cx);
+        // An open panel hears what is so now; a closed one asks as it opens.
+        if self.open {
+            self.list_runtimes(window, cx);
         }
     }
 
@@ -1016,11 +1012,6 @@ impl SessionSettings {
         if self.allowed != allowed {
             self.allowed = allowed;
             self.show_catalog(window, cx);
-            // A panel left open over a reconnect hears what is so now; a
-            // closed one asks as it opens.
-            if self.open && self.runtimes_stale && allowed == Availability::Enabled {
-                self.list_runtimes(window, cx);
-            }
             self.release_queued(window, cx);
         }
     }
@@ -1867,7 +1858,7 @@ fn new_model_picker(
 /// for what was typed, with the keyboard on the choice in effect. A search
 /// that leaves that choice out keeps its own first match. A row that
 /// installs keeps the keyboard while it shows, and never leaves it on the
-/// model that takes its place.
+/// model that takes its place; from its button, the search takes it.
 fn set_catalog(
     list: &Entity<ListState<ModelList>>,
     catalog: Catalog,
@@ -1879,6 +1870,12 @@ fn set_catalog(
     let changed = list.update(cx, |list, cx| {
         list.delegate_mut().set_catalog(catalog, window, cx)
     });
+    let delegate = list.read(cx).delegate();
+    if changed && delegate.install_focused(window) && !delegate.installs() {
+        select_checked(list, window, cx);
+        list.update(cx, |list, cx| list.focus(window, cx));
+        return;
+    }
     if let Some(runtime) = installs.filter(|_| changed) {
         let row = list.read(cx).delegate().install_row(runtime);
         if row.is_some() {
