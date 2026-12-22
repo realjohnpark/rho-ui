@@ -145,6 +145,7 @@ mod reasoning_change;
 mod reconnect;
 mod recorded;
 mod restore;
+mod runtime_install;
 mod runtime_options;
 mod runtime_switch;
 mod runtimes;
