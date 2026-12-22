@@ -805,8 +805,10 @@ impl RhoApp {
             cx.notify();
         });
         // A machine at another address has another daemon, which doesn't
-        // follow the sessions opened on this one.
+        // follow the sessions opened on this one, and another rho.
         for machine in stale {
+            self.installs
+                .update(cx, |installs, cx| installs.forget(&machine, cx));
             self.forget_sessions(&machine, window, cx);
             self.connect(&machine, window, cx);
         }
