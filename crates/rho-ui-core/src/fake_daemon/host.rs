@@ -23,7 +23,11 @@ use rho_protocol::{
     HostInfoParams, HostPath, HostService, HostStreamWriter, RpcError,
 };
 
-use super::{forge::FakeForge, service::Fake};
+use super::{
+    forge::FakeForge,
+    hold::{released, Answers},
+    service::Fake,
+};
 
 /// The version a fake daemon without host calls says it runs: one from
 /// before them.
@@ -412,6 +416,20 @@ impl HostService for Fake {
         _: rho_protocol::DaemonUpdateCheckParams,
     ) -> Result<rho_protocol::DaemonUpdateCheck, RpcError> {
         self.check_update()
+    }
+
+    async fn install_runtime(
+        &self,
+        _: Caller,
+        params: rho_protocol::RuntimeInstallParams,
+    ) -> Result<rho_protocol::RuntimeInstallResponse, RpcError> {
+        let wait = self
+            .lock()
+            .answer_holds
+            .of(Answers::RuntimeInstalls)
+            .arrive();
+        released(wait).await?;
+        self.lock().install_runtime(params.runtime)
     }
 }
 

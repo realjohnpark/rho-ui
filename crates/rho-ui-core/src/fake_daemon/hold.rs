@@ -112,11 +112,14 @@ pub enum Answers {
     /// `rho/session/pull_request/show`, read as it is asked but answered
     /// once released, as a slow read from the forge is.
     PullRequestShows,
+    /// `rho/runtime/install`, over once released, as npm's is on a slow
+    /// link.
+    RuntimeInstalls,
 }
 
 /// One [`Hold`] for each kind of [`Answers`].
 #[derive(Debug, Default)]
-pub(super) struct Holds([Hold; 31]);
+pub(super) struct Holds([Hold; 32]);
 
 impl Holds {
     pub(super) fn of(&self, answers: Answers) -> &Hold {
@@ -150,6 +153,7 @@ impl Holds {
             Answers::Usage => 28,
             Answers::PullRequestShows => 29,
             Answers::Cancels => 30,
+            Answers::RuntimeInstalls => 31,
             Answers::Clones => 21,
             Answers::McpLogins => 22,
         };
