@@ -267,9 +267,16 @@ pub(super) fn open_old_on_box(
     name: &'static str,
     script: Script,
 ) -> (tempfile::TempDir, FakeDaemon, FakeSshd, Harness) {
+    open_old_on(name, FakeDaemon::start(script))
+}
+
+/// [`open_old_on_box`], where box's daemon is `remote`.
+pub(super) fn open_old_on(
+    name: &'static str,
+    remote: FakeDaemon,
+) -> (tempfile::TempDir, FakeDaemon, FakeSshd, Harness) {
     let dir = tempfile::tempdir().expect("a temporary directory");
     let home = dir.path().join("home");
-    let remote = FakeDaemon::start(script);
     install_rho(&home, &remote);
     let sshd = FakeSshd::start(&home);
     let mut settings = Settings::default();
