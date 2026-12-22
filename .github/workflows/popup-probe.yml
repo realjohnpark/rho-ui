@@ -1,0 +1,47 @@
+name: popup probe (temporary)
+on:
+  push:
+    branches: [tmp/popup-d3d-probe]
+concurrency:
+  group: popup-probe
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          lavapipe: true
+      - id: profile
+        shell: bash
+        run: echo "hash=$(awk '/^\[/ { p = /^\[profile/ } p && !/^[[:space:]]*(#|$)/' Cargo.toml | tr -d '\r' | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - shell: bash
+        run: |
+          for toolchain in $(rustup toolchain list --quiet | awk '{print $1}'); do
+            case "$toolchain" in "$RUSTUP_TOOLCHAIN"-*) ;; *) rustup toolchain uninstall "$toolchain" ;; esac
+          done
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: v2-profile-${{ steps.profile.outputs.hash }}-check
+          save-if: false
+      - shell: powershell
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - shell: bash
+        run: cargo test --locked --profile ci --bin rho-ui --no-run
+      - shell: bash
+        timeout-minutes: 10
+        run: cargo test --locked --profile ci --bin rho-ui probe_d3d -- --nocapture --test-threads=1
+      - shell: bash
+        if: always()
+        timeout-minutes: 10
+        run: cargo test --locked --profile ci --bin rho-ui probe_headless -- --nocapture --test-threads=1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-shots
+          path: target/ui-shots/

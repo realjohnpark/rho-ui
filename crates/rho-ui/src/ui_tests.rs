@@ -83,6 +83,7 @@ mod command_refresh;
 mod composer_footer;
 mod configured;
 mod cross_machine;
+mod d3d_probe;
 mod devices;
 mod devin;
 mod dialog_enter;
