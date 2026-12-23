@@ -69,6 +69,7 @@ mod onboarding;
 mod parts;
 mod path_links;
 mod pele;
+mod phone;
 mod pictures;
 mod plain;
 mod plan;

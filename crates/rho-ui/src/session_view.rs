@@ -102,9 +102,9 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, rems, AnyElement, App, AppContext as _, ClickEvent, Context, Entity, EventEmitter,
+    div, rems, AnyElement, App, AppContext as _, ClickEvent, Context, Div, Entity, EventEmitter,
     FocusHandle, Focusable as _, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    Point, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task,
+    Point, Render, SharedString, StatefulInteractiveElement as _, Styled, Subscription, Task,
     WeakEntity, Window,
 };
 use rho_ui_core::{
@@ -143,6 +143,7 @@ use crate::{
     mcp_status::McpStatus,
     no_project,
     path_links::{LinksEvent, PathLinks},
+    phone::{self, Notices, Page, Writes},
     pictures::PictureRead,
     plan::PlanList,
     pr_mark::{pr_pill, Watched},
@@ -336,6 +337,14 @@ pub(crate) enum Initial {
 }
 
 impl Initial {
+    /// Who writes in the view it opens.
+    fn writer(self) -> Writer {
+        match self {
+            Self::New | Self::Attach => Writer::User,
+            Self::Replay => Writer::Observing { join: false },
+        }
+    }
+
     fn loading(self) -> Loading {
         match self {
             Self::New => Loading::Ready,
@@ -559,6 +568,8 @@ pub(crate) struct SessionView {
     /// Its pages of older history.
     paging: older::Paging,
     focus: ViewFocus,
+    /// What the user writes in, as last drawn.
+    writes: Option<Writes>,
     _subscriptions: Vec<Subscription>,
     /// What the title bar reads besides the session.
     title_bar: TitleBarSources,
@@ -653,11 +664,7 @@ impl SessionView {
             cwd,
             workspace,
             role: Role::Main,
-            writer: if matches!(initial, Initial::Replay) {
-                Writer::Observing { join: false }
-            } else {
-                Writer::User
-            },
+            writer: initial.writer(),
             discarding: Discarding::No,
             unloaded: false,
             // A resumed session is already saved.
@@ -707,6 +714,7 @@ impl SessionView {
             pending_find: None,
             paging: older::Paging::default(),
             focus: ViewFocus::new(input, window, cx),
+            writes: None,
             _subscriptions: subscriptions,
             title_bar: TitleBarSources::default(),
             title_fit,
@@ -3578,10 +3586,26 @@ impl SessionView {
             .label(label)
     }
 
+    /// How the session shares a phone's page; `None` in any other window.
+    fn page(&mut self, window: &Window, cx: &App) -> Option<Page> {
+        let card = self.card.as_ref().map(|(card, _)| card.read(cx));
+        self.writes = if card.is_some_and(|card| card.writes(window, cx)) {
+            Some(Writes::Answer)
+        } else if (self.find.as_ref()).is_some_and(|find| find.has_keyboard(window, cx)) {
+            Some(Writes::Find)
+        } else if card.is_some_and(|card| card.contains_focus(window, cx)) {
+            None
+        } else {
+            phone::writes_message(self.writes, &self.focus, window, cx)
+        };
+        let page = Page::of(window, self.writes)?;
+        Some(if card.is_some() { page.asking() } else { page })
+    }
+
     /// Errors, approvals and the composer, under the transcript. A
     /// subagent's session shows only how its run failed and its own
     /// running work.
-    fn render_footer(&self, cx: &mut Context<'_, Self>) -> AnyElement {
+    fn render_footer(&self, page: Option<Page>, cx: &mut Context<'_, Self>) -> AnyElement {
         // The footer shrinks below its content when the window is too
         // short for it: the input card gives up the room, scrolling.
         let inner = v_flex()
@@ -3589,87 +3613,122 @@ impl SessionView {
             .min_h_0()
             .max_w(CONTENT_WIDTH)
             .mx_auto()
-            .gap(space::SIBLING)
-            // Each alert is wrapped so UI tests can find it: Kit's Alert
-            // does not register its ID with them.
-            .children(self.render_link(cx))
-            .children(self.render_failure(cx));
+            .gap(space::SIBLING);
+        // Each alert is wrapped so UI tests can find it: Kit's Alert does
+        // not register its ID with them.
+        let link = self.render_link(cx).map(IntoElement::into_any_element);
+        let failure = self.render_failure(cx).map(IntoElement::into_any_element);
         let wrap = |content: gpui_kit::Div| {
             v_flex()
                 .min_h_0()
                 .w_full()
                 .px_4()
-                .pb_3()
+                .map(|this| {
+                    if page.is_some_and(Page::is_cramped) {
+                        this.pt(space::PART).pb(space::SIBLING)
+                    } else {
+                        this.pb_3()
+                    }
+                })
                 .child(content)
                 .into_any_element()
         };
         if !self.takes_messages() {
             return wrap(
                 inner
+                    .children(link)
+                    .children(failure)
                     .children(self.render_error(cx))
                     .children(self.render_kept())
                     .children(self.render_background(cx))
                     .child(self.render_subagent_status(cx)),
             );
         }
+        let sign_in = (self.sign_in.as_ref()).and_then(|slot| slot.card(self.session.auth(), cx));
+        let error = self.render_error(cx).map(IntoElement::into_any_element);
+        let notices: Vec<AnyElement> = (link.into_iter().chain(failure).chain(error))
+            .chain(self.render_history_notice(cx))
+            .chain(sign_in)
+            .collect();
+        let says = Notices::of(&notices);
+        let inner = (inner.when(says == Notices::Some, |this| {
+            this.child(phone::notices(notices, page))
+        }))
+        .when_some(self.card.as_ref(), |this, (card, _)| {
+            // At most a share of the view, so the transcript keeps a
+            // strip of what led to the request; its middle scrolls.
+            let most = self.height * CARD_MAX_SHARE;
+            this.child(
+                v_flex()
+                    .min_h_0()
+                    .map(|this| match page {
+                        Some(page) => this.when_some(page.card_most(), Styled::max_h),
+                        None => this.when(most > Pixels::ZERO, |this| this.max_h(most)),
+                    })
+                    .child(card.clone()),
+            )
+        });
+        let cramped = page.is_some_and(Page::is_cramped);
+        let inner = if cramped {
+            inner
+        } else {
+            self.render_under_way(inner, cx)
+        }
+        .children(self.render_not_restored(cx));
+        if page.is_some_and(|page| !page.has_composer()) {
+            return wrap(inner);
+        }
+        wrap(inner.child(self.render_composer(page, says, cx)))
+    }
+
+    /// `inner` with the work under way and the messages that wait, under
+    /// what asks for the user.
+    fn render_under_way(&self, inner: Div, cx: &mut Context<'_, Self>) -> Div {
+        inner
+            .children(self.render_background(cx))
+            .children(PlanList::new(self.session.plan(), self.plan, {
+                let view = cx.entity().downgrade();
+                move |_, cx| {
+                    let _ = view.update(cx, |this, cx| {
+                        this.plan.toggle();
+                        cx.notify();
+                    });
+                }
+            }))
+            .children(self.render_steers(cx))
+            .children(self.render_waiting(cx))
+            .children(self.render_held(cx))
+    }
+
+    fn render_composer(
+        &self,
+        page: Option<Page>,
+        notices: Notices,
+        cx: &mut Context<'_, Self>,
+    ) -> Composer {
         let send_view = cx.entity().downgrade();
         let stop_view = send_view.clone();
-        wrap(
-            inner
-                .children(self.render_error(cx))
-                .children(self.render_history_notice(cx))
-                .children(
-                    self.sign_in
-                        .as_ref()
-                        .and_then(|slot| slot.card(self.session.auth(), cx)),
-                )
-                .when_some(self.card.as_ref(), |this, (card, _)| {
-                    // At most a share of the view, so the transcript keeps a
-                    // strip of what led to the request; its middle scrolls.
-                    let most = self.height * CARD_MAX_SHARE;
-                    this.child(
-                        v_flex()
-                            .min_h_0()
-                            .when(most > Pixels::ZERO, |this| this.max_h(most))
-                            .child(card.clone()),
-                    )
-                })
-                .children(self.render_background(cx))
-                .children(PlanList::new(self.session.plan(), self.plan, {
-                    let view = cx.entity().downgrade();
-                    move |_, cx| {
-                        let _ = view.update(cx, |this, cx| {
-                            this.plan.toggle();
-                            cx.notify();
-                        });
-                    }
-                }))
-                .children(self.render_steers(cx))
-                .children(self.render_waiting(cx))
-                .children(self.render_held(cx))
-                .children(self.render_not_restored(cx))
-                .child(
-                    Composer::new(
-                        &self.composer,
-                        self.composer_mode(),
-                        move |window, cx| {
-                            let _ = send_view.update(cx, |this, cx| this.send(window, cx));
-                        },
-                        move |window, cx| {
-                            let _ = stop_view.update(cx, |this, cx| this.stop(window, cx));
-                        },
-                    )
-                    .leading({
-                        let settings = self.settings.clone();
-                        move |fit, cx| SessionSettings::render_mode(&settings, fit, cx)
-                    })
-                    .trailing(SessionSettings::render_panel_button(&self.settings, cx))
-                    .status(self.mcp.clone())
-                    .usage(Some(self.usage_ring(cx)))
-                    .refused(self.send_refusal(cx))
-                    .on_machine(&self.cwd.machine),
-                ),
+        Composer::new(
+            &self.composer,
+            self.composer_mode(),
+            move |window, cx| {
+                let _ = send_view.update(cx, |this, cx| this.send(window, cx));
+            },
+            move |window, cx| {
+                let _ = stop_view.update(cx, |this, cx| this.stop(window, cx));
+            },
         )
+        .leading({
+            let settings = self.settings.clone();
+            move |fit, cx| SessionSettings::render_mode(&settings, fit, cx)
+        })
+        .trailing(SessionSettings::render_panel_button(&self.settings, cx))
+        .status(self.mcp.clone())
+        .usage(Some(self.usage_ring(cx)))
+        .refused(self.send_refusal(cx))
+        .on_machine(&self.cwd.machine)
+        .beside(page.map_or_default(Page::beside))
+        .at_most(page.and_then(|page| page.composer_most(notices)))
     }
 
     /// The failed request's error, if one failed outside a turn, which
@@ -4249,6 +4308,17 @@ impl SessionView {
         self.composer.read(cx).input().read(cx).value().to_string()
     }
 
+    /// The composer's text box, and the caret in it, for UI tests.
+    pub(crate) fn composer_box(
+        &self,
+        cx: &App,
+    ) -> (gpui_kit::Bounds<Pixels>, Option<gpui_kit::Bounds<Pixels>>) {
+        let input = self.composer.read(cx).input().read(cx);
+        let caret = input.prepaint_caret_geometry();
+        let caret = caret.map(|caret| caret.cursor_bounds());
+        (input.input_bounds(), caret)
+    }
+
     /// The session state behind this view, for UI tests.
     pub(crate) fn session(&self) -> &Session {
         &self.session
@@ -4294,6 +4364,12 @@ impl Render for SessionView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let drawn = self.loading.drawn(&self.session).unwrap_or_default();
         self.transcript.follow_keyboard(drawn, window, cx);
+        let page = self.page(window, cx);
+        if let Some((card, _)) = &self.card {
+            let shape = page.map_or_default(Page::card);
+            card.update(cx, |card, _| card.set_shape(shape));
+        }
+        let cramped = page.is_some_and(Page::is_cramped);
         v_flex()
             .id("session-view")
             .test_support()
@@ -4356,7 +4432,7 @@ impl Render for SessionView {
             }))
             .size_full()
             // A side chat's tab names it.
-            .when(!self.is_side(), |this| {
+            .when(!self.is_side() && !cramped, |this| {
                 this.child(self.render_title_bar(cx))
             })
             .children(self.find.as_ref().map(|bar| {
@@ -4364,7 +4440,9 @@ impl Render for SessionView {
                 bar.render(self.transcript.found(), progress, window, cx)
             }))
             .child(self.render_transcript(window, cx))
-            .child(self.render_footer(cx))
+            .when(!page.is_some_and(Page::finds_alone), |this| {
+                this.child(self.render_footer(page, cx))
+            })
             .child(self.focus.first_letter())
             .on_prepaint({
                 let view = cx.entity().downgrade();

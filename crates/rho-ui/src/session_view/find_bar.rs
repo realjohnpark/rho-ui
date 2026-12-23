@@ -14,15 +14,16 @@ use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _,
 };
 use gpui_kit::{
-    div, rems, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Rems, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window,
+    div, prelude::FluentBuilder as _, rems, App, AppContext as _, Context, Entity, Focusable as _,
+    InteractiveElement as _, IntoElement, ParentElement as _, Rems, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window,
 };
 
 use super::older::Progress;
 use super::SessionView;
 use crate::design::{space, IconLine, OnIconLine as _, CONTENT_WIDTH, FIELD};
 use crate::transcript::find::{Count, Direction, Found};
+use crate::window_fit::Room;
 
 /// The field keeps this much in a narrow pane, such as a side chat: its
 /// icon and some ten letters.
@@ -75,6 +76,11 @@ impl FindBar {
         self.input.update(cx, |input, cx| {
             input.set_value(query.to_owned(), window, cx);
         });
+    }
+
+    /// Whether the field has the keyboard.
+    pub(super) fn has_keyboard(&self, window: &Window, cx: &App) -> bool {
+        self.input.focus_handle(cx).is_focused(window)
     }
 
     /// Puts the keyboard in the field, its text selected to type over.
@@ -150,6 +156,10 @@ impl FindBar {
                     .max_w(CONTENT_WIDTH)
                     .mx_auto()
                     .gap(space::SIBLING)
+                    // The buttons go under the field in a small phone's page.
+                    .when(Room::of(window) == Room::Page, |row| {
+                        row.flex_wrap().justify_end()
+                    })
                     .child(
                         // The steps and close take its size, so they stand
                         // as tall as it.

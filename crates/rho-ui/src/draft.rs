@@ -70,9 +70,10 @@ use gpui_kit::component::{
     input::InputEvent,
     v_flex, ActiveTheme as _, Icon, Sizable as _, WindowExt as _,
 };
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, rems, AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
-    Focusable as _, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    Focusable as _, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Render,
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
 };
 use rho_ui_core::{
@@ -90,6 +91,7 @@ use crate::{
     machines::{MachineId, Machines, Place, SessionKey},
     no_project::Root,
     onboarding::{self, StuckAgents},
+    phone::{self, Notices, Page, Writes},
     project_picker::{Pick, PickerEvent, ProjectPicker, Start},
     project_stack::{self, session_projects},
     projects::Projects,
@@ -290,6 +292,8 @@ pub(crate) struct DraftView {
     /// has.
     default_mode: Option<PermissionMode>,
     focus: ViewFocus,
+    /// What the user writes in, as last drawn.
+    writes: Option<Writes>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -445,6 +449,7 @@ impl DraftView {
             restored: None,
             default_mode: None,
             focus: ViewFocus::new(input, window, cx),
+            writes: None,
             _subscriptions: subscriptions,
         }
     }
@@ -1796,7 +1801,7 @@ impl DraftView {
 }
 
 impl Render for DraftView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let view = cx.entity().downgrade();
         let mode = if self.has_prompt() {
             ComposerMode::Send
@@ -1867,12 +1872,53 @@ impl Render for DraftView {
         if let Some(settings) = &settings {
             composer = composer.trailing(SessionSettings::render_panel_button(settings, cx));
         }
-        self.render_page(composer, settings.as_ref(), above, cx)
-            .into_any_element()
+        self.writes = phone::writes_message(self.writes, &self.focus, window, cx);
+        match Page::of(window, self.writes).filter(|page| page.is_cramped()) {
+            Some(page) => self.render_cramped(composer, page, above, cx),
+            None => self.render_page(composer, settings.as_ref(), above, cx),
+        }
     }
 }
 
 impl DraftView {
+    /// What the draft's page is laid out in.
+    fn frame(&self, cx: &mut Context<'_, Self>) -> impl IntoElement + ParentElement {
+        v_flex()
+            .id("draft-view")
+            .test_support()
+            .track_focus(self.focus.quiet())
+            .on_any_mouse_down(cx.listener(|this, _, window, cx| this.focus.tapped(window, cx)))
+            .size_full()
+            .child(self.focus.first_letter())
+    }
+
+    /// The composer and what went wrong alone, in the little that a phone's
+    /// keyboard leaves of a page on its side.
+    fn render_cramped(
+        &self,
+        composer: Composer,
+        page: Page,
+        above: Vec<AnyElement>,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let says = Notices::of(&above);
+        self.frame(cx)
+            .child(
+                v_flex()
+                    .size_full()
+                    .justify_end()
+                    .px_4()
+                    .pt(space::PART)
+                    .pb(space::SIBLING)
+                    .gap(space::SIBLING)
+                    .when(says == Notices::Some, |this| {
+                        this.child(phone::notices(above, Some(page)))
+                    })
+                    .child(composer.at_most(page.composer_most(says))),
+            )
+            .into_any_element()
+    }
+
     /// The draft's page: the question over the composer, with its way out
     /// under it, mid-page, and the quiet row under the composer. A lead's
     /// question names its picks.
@@ -1882,7 +1928,7 @@ impl DraftView {
         settings: Option<&Entity<SessionSettings>>,
         above: Vec<AnyElement>,
         cx: &mut Context<'_, Self>,
-    ) -> impl IntoElement {
+    ) -> AnyElement {
         let own = self.workspace.as_ref().map(|workspace| workspace.read(cx));
         let added = self.added_indices(cx);
         let workspaces = self.workspaces.read(cx);
@@ -1929,13 +1975,7 @@ impl DraftView {
                 .px_2()
                 .child(problem_line("draft-machine-note", note, cx))
         });
-        v_flex()
-            .id("draft-view")
-            .test_support()
-            .track_focus(self.focus.quiet())
-            .on_any_mouse_down(cx.listener(|this, _, window, cx| this.focus.tapped(window, cx)))
-            .size_full()
-            .child(self.focus.first_letter())
+        self.frame(cx)
             .child(title_bar)
             .child(
                 v_flex()
@@ -1967,6 +2007,7 @@ impl DraftView {
                     )
                     .child(div().flex_1().min_h_0()),
             )
+            .into_any_element()
     }
 
     fn question(headline: String, way_out: Button) -> impl IntoElement {
