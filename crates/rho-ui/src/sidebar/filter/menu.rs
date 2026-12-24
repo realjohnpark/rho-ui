@@ -17,7 +17,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    accesskit::Toggled, div, rems, AnyElement, App, ElementId, Entity, InteractiveElement as _,
+    accesskit::Toggled, div, size, AnyElement, App, ElementId, Entity, InteractiveElement as _,
     IntoElement, MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _,
     Styled as _, WeakEntity, Window,
 };
@@ -30,10 +30,15 @@ use crate::machine_icon::MachineIcon;
 use crate::machines::{Connection, MachineId};
 use crate::session_list::contains_ignore_case;
 use crate::sidebar::badge;
+use crate::window_fit::popover_list;
 
 /// The rows' height at most before they scroll: about 13 rows, which
-/// leaves the popover inside the smallest window the app opens.
+/// leaves the popover inside the smallest window the app opens on a desktop.
 const ROWS_REMS: f32 = 24.;
+
+/// What is over the rows, in rems: the header, and the search.
+const HEADER_REMS: f32 = 2.;
+const SEARCH_REMS: f32 = 2.25;
 
 /// The popover's content: `offer` as `filter` stands, its projects narrowed
 /// by `search` when there is one. A row's click changes the filter of
@@ -75,12 +80,14 @@ pub(super) fn render(
         .collect();
     let muted = cx.theme().muted_foreground;
     let note = |text: &'static str| div().px_2().py_1().text_xs().text_color(muted).child(text);
+    let above = HEADER_REMS + search.map_or(0., |_| SEARCH_REMS);
+    let rows_most = popover_list(size(16., ROWS_REMS), above, window).height;
     let choices = if offer.is_empty() {
         note("Add a project or a machine to filter by").into_any_element()
     } else {
         v_flex()
             .id("sidebar-filter-choices")
-            .max_h(rems(ROWS_REMS))
+            .max_h(rows_most)
             .overflow_y_scrollbar()
             .when(!offer.projects.is_empty(), |list| {
                 list.child(heading("Projects", cx))

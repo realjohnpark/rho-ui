@@ -12,7 +12,7 @@ use gpui_kit::component::{
     button::{Button, ButtonCustomVariant, ButtonVariants as _},
     h_flex,
     input::{Input, InputEvent, InputState},
-    menu::{DropdownMenu as _, PopupMenuItem},
+    menu::PopupMenuItem,
     tooltip::Tooltip,
     ActiveTheme as _, Disableable as _, Icon, Placement, Sizable as _, StyleSized as _,
 };
@@ -27,6 +27,7 @@ use rho_ui_core::{BrowserDestination, BrowserDriver, BrowserState, BrowserTab};
 
 use super::{takes_address, BrowserSurface};
 use crate::design::{space, IconLine, OnIconLine as _, TOOL};
+use crate::menus::DropdownMenu as _;
 
 /// The narrowest the address gets before the toolbar's other parts give
 /// way: 120 px, a host such as `widgets.acme.test`.

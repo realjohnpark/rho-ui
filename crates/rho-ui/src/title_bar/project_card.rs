@@ -600,7 +600,7 @@ impl Body {
             })
             .when_some(first, |popover, first| popover.track_focus(&first))
             .trigger(HangPoint)
-            .content(move |_, _, _| body.clone())
+            .content(move |_, window, _| crate::menus::fit_popover(body.clone(), window))
     }
 
     fn machine_line(&self, cx: &App) -> Option<AnyElement> {

@@ -134,6 +134,7 @@ mod main_sessions;
 mod mcp;
 mod mcp_sessions;
 mod mcp_sign_in;
+mod menu_room;
 mod message_enter;
 mod message_times;
 mod model_groups;
