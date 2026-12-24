@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     list::{ListDelegate, ListItem, ListState},
     spinner::Spinner,
@@ -21,7 +20,7 @@ use gpui_kit::{
 };
 
 use super::{row_item, FolderChooser, Up, CONTEXT, ROW_REMS};
-use crate::design::TOOL;
+use crate::design::{Button, Touch as _, Touched, TOOL};
 use crate::{
     design::Pill as _,
     folders::{self, PathStyle, Subfolder},
@@ -263,7 +262,7 @@ impl FolderList {
 }
 
 impl ListDelegate for FolderList {
-    type Item = ListItem;
+    type Item = Touched<ListItem>;
 
     fn items_count(&self, _: usize, _: &App) -> usize {
         self.rows.len()
@@ -274,7 +273,7 @@ impl ListDelegate for FolderList {
         ix: IndexPath,
         _: &mut Window,
         cx: &mut Context<'_, ListState<Self>>,
-    ) -> Option<ListItem> {
+    ) -> Option<Self::Item> {
         let subfolder = self.subfolder(*self.rows.get(ix.row)?)?;
         let theme = cx.theme();
         let path = self.style.join(&self.folder, &subfolder.name);
@@ -362,7 +361,8 @@ impl ListDelegate for FolderList {
                             .justify_end()
                             .children(added.then(|| Tag::secondary().pill(theme).child("Added"))),
                     ),
-            ),
+            )
+            .touch_row(),
         )
     }
 

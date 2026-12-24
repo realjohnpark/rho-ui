@@ -43,11 +43,8 @@ use chrono::{DateTime, Utc};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::{ObservedElement, TestSupportExt as _};
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    tag::Tag,
-    tooltip::Tooltip,
-    v_flex, ActiveTheme as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, tag::Tag, tooltip::Tooltip, v_flex, ActiveTheme as _,
+    Icon, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -60,7 +57,7 @@ use rho_ui_core::{
 };
 
 use crate::{
-    design::{space, Pill as _, HOVER_OPACITY},
+    design::{space, Button, Pill as _, HOVER_OPACITY},
     on_reach::{OnReach, Reach},
     time,
     transcript::{find::Marks, Action, Ix, Keys},

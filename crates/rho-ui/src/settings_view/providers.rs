@@ -23,7 +23,7 @@ use crate::settings_view::{Destination, Section};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{InputEvent, InputState},
     setting::{SettingField, SettingItem},
@@ -46,7 +46,7 @@ use super::{
 use crate::{
     auths::{Auths, Login, Profiles},
     confirm::{Confirmation, Stakes},
-    design::space,
+    design::{space, Button},
     machines::{MachineId, Machines},
     model_refresh::ModelRefresh,
     sign_in,

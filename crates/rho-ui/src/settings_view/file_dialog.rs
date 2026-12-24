@@ -21,7 +21,7 @@ use std::rc::Rc;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::alert::AlertVariant;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::DialogFooter,
     h_flex,
     input::{InputEvent, InputState, TextareaState},
@@ -39,7 +39,7 @@ use super::{
     exit::{self, Exit, Leaves, Loss},
 };
 use crate::configured::{Configured, Unsaved};
-use crate::design::space;
+use crate::design::{space, Button};
 use crate::failure;
 use crate::line_ends::LineEnds;
 use crate::typed::{textarea, waits_while, OnRestart, Waits};

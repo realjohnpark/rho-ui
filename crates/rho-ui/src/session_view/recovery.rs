@@ -6,7 +6,7 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::{alert::Alert, button::Button, v_flex, Sizable as _};
+use gpui_kit::component::{alert::Alert, v_flex, Sizable as _};
 use gpui_kit::{
     div, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, SharedString, Styled as _, Subscription, Window,
@@ -15,7 +15,7 @@ use rho_ui_core::{Prompt, Recovery, RunState, Runtime, TurnId};
 
 use super::{Link, Loading, SessionView};
 use crate::agent_sign_in;
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, TOOL};
 use crate::session_settings::{way_on, Availability, InstallNotice};
 
 /// What Continue sends.

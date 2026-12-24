@@ -7,7 +7,7 @@
 //! opens sessions in.
 
 use gpui_kit::assets::IconName as Lucide;
-use gpui_kit::component::{button::Button, Sizable as _};
+use gpui_kit::component::Sizable as _;
 use gpui_kit::{App, Context, Window};
 use rho_ui_core::{
     Daemon, DaemonError, ModelChange, ModelRef, OptionChange, PermissionMode, Runtime, SessionId,
@@ -16,7 +16,7 @@ use rho_ui_core::{
 
 use super::{Change, SessionSettings};
 use crate::confirm::{Confirmation, Stakes};
-use crate::design::TOOL;
+use crate::design::{Button, TOOL};
 
 /// A runtime that refused a session for its mode, and runs in Bypass alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

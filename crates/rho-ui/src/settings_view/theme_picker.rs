@@ -8,7 +8,6 @@
 use std::{cell::Cell, rc::Rc};
 
 use gpui_kit::component::{
-    button::Button,
     command::{Command, CommandGroup, CommandItem, CommandState},
     dialog::DialogEntrance,
     h_flex,
@@ -22,8 +21,9 @@ use gpui_kit::{
 };
 
 use super::appearance::swatches;
+use crate::confirm::{open_dialog, to_the_edges, Corner};
 use crate::{
-    design::Pill as _,
+    design::{Button, Pill as _, Reach, Touch as _, COMMAND_PADDING},
     settings::{update, Appearance, Settings},
     themes::{self, Offered, RecentThemes, Themes},
 };
@@ -59,7 +59,7 @@ pub(super) fn open(mode: ThemeMode, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| ThemePicker::new(mode, window, cx));
     themes::preview(Rc::clone(&view.read(cx).saved.config), cx);
     let first = Cell::new(true);
-    crate::confirm::open_dialog(window, cx, move |dialog, window, cx| {
+    open_dialog(window, cx, move |dialog, window, cx| {
         if first.replace(false) {
             let state = view.read(cx).state.clone();
             state.update(cx, |state, cx| state.focus(window, cx));
@@ -68,10 +68,9 @@ pub(super) fn open(mode: ThemeMode, window: &mut Window, cx: &mut App) {
         let dialog = dialog
             .entrance(DialogEntrance::Fade)
             .w(window.rem_size() * WIDTH_REMS)
-            .p_0()
             // After Enter too, when the theme kept is already saved.
             .on_close(|_, _, cx| cx.global::<Settings>().clone().apply(cx));
-        crate::confirm::holding(dialog, move || content.clone())
+        to_the_edges(dialog, Corner::Close, window, move || content.clone())
     });
 }
 
@@ -163,19 +162,22 @@ impl ThemePicker {
             .global::<Themes>()
             .file_of(name.as_ref())
             .map(|file| file.to_owned().into());
-        CommandItem::new().label(name.clone()).child(move |_, cx| {
-            let muted = cx.theme().muted_foreground;
-            h_flex()
-                .w_full()
-                .gap_2()
-                .child(swatches(look))
-                .child(div().flex_1().min_w_0().truncate().child(name.clone()))
-                .children(
-                    file.clone()
-                        .map(|file| Tag::secondary().outline().pill(cx.theme()).child(file)),
-                )
-                .children(in_use.then(|| div().text_xs().text_color(muted).child("In use")))
-        })
+        CommandItem::new()
+            .label(name.clone())
+            .child(move |window, cx| {
+                let muted = cx.theme().muted_foreground;
+                h_flex()
+                    .w_full()
+                    .gap_2()
+                    .child(swatches(look))
+                    .child(div().flex_1().min_w_0().truncate().child(name.clone()))
+                    .children(
+                        file.clone()
+                            .map(|file| Tag::secondary().outline().pill(cx.theme()).child(file)),
+                    )
+                    .children(in_use.then(|| div().text_xs().text_color(muted).child("In use")))
+                    .touch_in(Reach::Within(COMMAND_PADDING), window)
+            })
     }
 
     /// The saved theme's place in the full list, the last section.

@@ -5,8 +5,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex, ActiveTheme as _, Icon, IconName, Sizable as _,
+    button::ButtonVariants as _, h_flex, ActiveTheme as _, Icon, IconName, Sizable as _,
 };
 use gpui_kit::{
     div, AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -15,7 +14,7 @@ use gpui_kit::{
 use rho_ui_core::Prompt;
 
 use super::{message_summary, subagent::Writer, Link, Outgoing, SessionView, TICK};
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, TOOL};
 
 /// What a message waits for that may have gone before its connection was
 /// lost: it goes again under its key, and the daemon says whether it had it.

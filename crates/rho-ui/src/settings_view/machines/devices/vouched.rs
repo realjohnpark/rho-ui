@@ -3,9 +3,7 @@
 //! and the devices vouched for here, each with Revoke.
 
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::{
-    button::Button, h_flex, switch::Switch, v_flex, ActiveTheme as _, Icon, Sizable as _,
-};
+use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _};
 use gpui_kit::{
     div, AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity,
@@ -13,7 +11,7 @@ use gpui_kit::{
 use rho_ui_core::{Grant, PairedDevice, VouchSetting};
 
 use super::{confirm_unpair, daemon_label, icon, Doing, Problem, Unpair};
-use crate::design::space;
+use crate::design::{space, Button, Switch};
 use crate::machines::{MachineId, Machines};
 use crate::settings_view::machines::rows::section;
 use crate::settings_view::machines::{list, SettingsView};

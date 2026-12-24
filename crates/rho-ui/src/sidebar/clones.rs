@@ -3,8 +3,7 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex, ActiveTheme as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, ActiveTheme as _, Icon, Sizable as _,
 };
 use gpui_kit::{
     div, rems, AnyElement, App, Context, IntoElement as _, ParentElement as _, SharedString,
@@ -16,7 +15,7 @@ use super::{
     SidebarEvent, SidebarView,
 };
 use crate::{
-    design::{space, IconLine, OnIconLine as _, PANE_INSET, TOOL},
+    design::{space, Button, IconLine, OnIconLine as _, PANE_INSET, TOOL},
     projects::Cloning,
 };
 

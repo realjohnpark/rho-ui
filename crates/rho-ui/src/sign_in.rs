@@ -12,8 +12,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    button::ButtonVariants as _,
     h_flex,
     input::{Input, InputEvent, InputState},
     spinner::Spinner,
@@ -26,7 +25,7 @@ use gpui_kit::{
 };
 use rho_ui_core::{AuthKind, AuthStatus, AuthSummary, LoginPrompt};
 
-use crate::design::{ghost_on_secondary, space, TOOL};
+use crate::design::{ghost_on_secondary, space, Button, Clipboard, Touch as _, TOOL};
 use crate::{
     auths::{login_page, opens_in_browser, Auths, Note},
     machines::MachineId,
@@ -101,7 +100,8 @@ pub(crate) fn controls(
                         Input::new(key)
                             .id(SharedString::from(format!("{ids}-key")))
                             .with_size(size)
-                            .mask_toggle(),
+                            .mask_toggle()
+                            .touch_row(),
                     ),
                 )
                 .child(
@@ -420,6 +420,7 @@ impl SignInSlot {
                 .on_click(move |_, _, cx| {
                     auths.update(cx, |auths, cx| auths.dismiss(&machine, &auth, cx));
                 })
+                .touch_area()
         });
         let theme = cx.theme();
         Some(

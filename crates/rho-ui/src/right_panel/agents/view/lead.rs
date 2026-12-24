@@ -11,7 +11,7 @@ use gpui_kit::Anchor;
 use rho_ui_core::PullRequestState;
 
 use super::*;
-use crate::design::CHROME;
+use crate::design::{TouchMenu as _, CHROME};
 use crate::menus::DropdownMenu as _;
 use crate::session_list::Status;
 
@@ -47,7 +47,12 @@ impl Filters {
             }
     }
 
-    fn menu(self, mut menu: PopupMenu, view: &gpui_kit::WeakEntity<AgentsSurface>) -> PopupMenu {
+    fn menu(
+        self,
+        mut menu: PopupMenu,
+        view: &gpui_kit::WeakEntity<AgentsSurface>,
+        window: &Window,
+    ) -> PopupMenu {
         let choice = |label: &'static str, next: Self| {
             let view = view.clone();
             PopupMenuItem::new(label).on_click(move |_, _, cx| {
@@ -60,7 +65,7 @@ impl Filters {
         menu = menu.label("Working status");
         for stage in Stage::ALL {
             let next = (Some(stage) != self.stage).then_some(stage);
-            menu = menu.item(
+            menu = menu.row(
                 choice(
                     Part::from(stage).label(),
                     Self {
@@ -69,6 +74,7 @@ impl Filters {
                     },
                 )
                 .checked(self.stage == Some(stage)),
+                window,
             );
         }
         menu = menu.separator().label("Pull request");
@@ -81,10 +87,15 @@ impl Filters {
         ] {
             let checked = self.pr == pr;
             let next = if checked { PrFilter::Any } else { pr };
-            menu = menu.item(choice(label, Self { pr: next, ..self }).checked(checked));
+            menu = menu.row(
+                choice(label, Self { pr: next, ..self }).checked(checked),
+                window,
+            );
         }
-        menu.separator()
-            .item(choice("Clear filters", Self::default()).disabled(!self.active()))
+        menu.separator().row(
+            choice("Clear filters", Self::default()).disabled(!self.active()),
+            window,
+        )
     }
 }
 
@@ -116,8 +127,8 @@ impl AgentsSurface {
                     .selected(filters.active())
                     .accessibility_label(label)
                     .tooltip(label)
-                    .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
-                        filters.menu(menu, &view)
+                    .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
+                        filters.menu(menu, &view, window)
                     }),
             )
             .child(

@@ -4,11 +4,12 @@
 
 use std::{rc::Rc, time::Duration};
 
-use gpui_kit::component::{button::Button, notification::Notification, WindowExt as _};
+use gpui_kit::component::{notification::Notification, WindowExt as _};
 use gpui_kit::{App, Context, Entity, SharedString, Task, WeakEntity, Window};
 use rho_ui_core::OfferState;
 
 use super::{RhoApp, Standing};
+use crate::design::Button;
 use crate::typed::restart_loses_text;
 use crate::{
     app_update::{AppUpdate, Loses, Restart, Server},
@@ -427,7 +428,7 @@ impl RhoApp {
             .id::<Updated>()
             .title("Rho UI was updated")
             .autohide(false)
-            .action(move |_, _, _| {
+            .action(move |_, window, _| {
                 let app = app.clone();
                 Button::new("reload-updated")
                     .outline()
@@ -435,6 +436,7 @@ impl RhoApp {
                     .on_click(move |_, _, cx| {
                         let _ = app.update(cx, |app, cx| app.load_anew(cx));
                     })
+                    .into_kit(window)
             });
         window.push_notification(notice, cx);
     }

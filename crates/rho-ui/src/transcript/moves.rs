@@ -22,8 +22,7 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex, ActiveTheme as _, Disableable as _, Sizable as _,
+    button::ButtonVariants as _, h_flex, ActiveTheme as _, Disableable as _, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -32,6 +31,7 @@ use gpui_kit::{
 };
 
 use super::Ix;
+use crate::design::Button;
 use crate::on_reach::{OnReach, Reach};
 
 /// A move along the session's tree that a message's action asks for, of
@@ -117,6 +117,7 @@ impl Offer<'_> {
             kind,
         };
         Button::new(SharedString::from(format!("{id}-{ix}")))
+            .keep_size()
             .ghost()
             .xsmall()
             .icon(icon)

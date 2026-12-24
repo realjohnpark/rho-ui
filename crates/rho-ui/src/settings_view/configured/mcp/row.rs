@@ -5,12 +5,11 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     menu::PopupMenuItem,
     setting::{RenderOptions, SettingItem},
     spinner::Spinner,
-    switch::Switch,
     ActiveTheme as _, Disableable as _, Sizable as _, WindowExt as _,
 };
 use gpui_kit::{
@@ -26,7 +25,7 @@ use super::{reach, McpPage};
 use crate::settings_view::configured::form::confirm_removal;
 use crate::{
     configured::{ChangeState, Configured, McpChange},
-    design::space,
+    design::{space, Button, Switch, TouchMenu as _},
     machines::MachineId,
     menus::DropdownMenu as _,
     settings_view::{detailed::DetailedRow, status_mark, CONTROL_REMS},
@@ -257,25 +256,27 @@ fn menu(
         .icon(Lucide::Ellipsis)
         .accessibility_label(format!("{identity} actions"))
         .tooltip("More actions")
-        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, cx| {
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, cx| {
             let (target, removal, tested) = (target.clone(), removal.clone(), target.clone());
             let testing = target
                 .configured
                 .read(cx)
                 .mcp_testing(&target.machine, &target.identity);
-            let menu = menu.item(
+            let menu = menu.row(
                 PopupMenuItem::new("Test connection")
                     .disabled(testing)
                     .on_click(move |_, window, cx| tested.test(window, cx)),
+                window,
             );
             let menu = match edit.clone() {
-                Some(edit) => menu.item(
+                Some(edit) => menu.row(
                     PopupMenuItem::new("Edit…")
                         .on_click(move |_, window, cx| edit.open(window, cx)),
+                    window,
                 ),
                 None => menu,
             };
-            menu.item(
+            menu.row(
                 PopupMenuItem::new("Remove…").on_click(move |_, window, cx| {
                     let removed = target.clone();
                     confirm_removal(
@@ -286,6 +287,7 @@ fn menu(
                         cx,
                     );
                 }),
+                window,
             )
         })
 }

@@ -24,7 +24,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     breadcrumb::{Breadcrumb, BreadcrumbItem},
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::{DialogEntrance, DialogFooter, DialogTitle},
     h_flex,
     input::{Input, InputEvent, InputState},
@@ -51,7 +51,7 @@ use list::{message, Contents, FolderList, Mark};
 
 use crate::failure;
 use crate::{
-    design::{self, pill, space, Pill as _},
+    design::{self, pill, space, touch_size, Button, Pill as _, Touch as _, TouchMenu as _},
     folders::{self, PathStyle, Subfolder},
     machines::{
         self, Connection, DaemonAction, MachineId, MachineStatus, Machines, Place, Unreached,
@@ -613,11 +613,11 @@ impl FolderChooser {
 
     /// The title row, as tall as its close button so the two share a
     /// center line: "Add a project on", then the machine's tag.
-    fn render_title(&self, cx: &App) -> impl IntoElement {
+    fn render_title(&self, window: &Window, cx: &App) -> impl IntoElement {
         let machines = self.machines.read(cx);
         let color = Connection::of(machines.status(&self.machine)).color(cx);
         h_flex()
-            .h(rems(1.5))
+            .h(touch_size(rems(1.5), window))
             .gap(space::SIBLING)
             .child(DialogTitle::new().child("Add a project on"))
             .child(
@@ -724,10 +724,11 @@ impl FolderChooser {
                         .label("…")
                         .accessibility_label("Folders above")
                         .tooltip("Folders above")
-                        .dropdown_menu(move |menu, _, _| {
+                        .dropdown_menu(move |menu, window, _| {
                             hidden.iter().fold(menu, |menu, (name, path)| {
-                                menu.item(
+                                menu.row(
                                     PopupMenuItem::new(name.clone()).on_click(go(path.clone())),
+                                    window,
                                 )
                             })
                         }),
@@ -826,7 +827,8 @@ impl FolderChooser {
                     .child(
                         Input::new(&self.path)
                             .prefix(prefix.max_w(room))
-                            .cleanable(false),
+                            .cleanable(false)
+                            .touch_row(),
                     ),
             )
     }
@@ -1126,7 +1128,7 @@ impl Render for FolderChooser {
             .on_action(cx.listener(|this, _: &Back, window, cx| this.go_back(window, cx)))
             .on_action(cx.listener(|this, _: &Forward, window, cx| this.go_forward(window, cx)))
             .gap_3()
-            .child(self.render_title(cx))
+            .child(self.render_title(window, cx))
             .child(self.render_path_bar(window, cx))
             .child(
                 // The band runs edge to edge, through the dialog's padding,

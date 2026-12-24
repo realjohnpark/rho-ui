@@ -8,7 +8,7 @@
 use crate::settings_view::{Destination, Section};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     label::Label,
     setting::{RenderOptions, SettingField, SettingItem},
@@ -19,8 +19,8 @@ use gpui_kit::{
     ParentElement as _, SharedString, Styled as _,
 };
 
-use super::{value, Tone};
-use crate::design::space;
+use super::{controls::switch, value, Tone};
+use crate::design::{space, Button};
 use crate::{
     machine_icon::MachineIcon,
     machines::{self, DaemonAction, Fit, MachineId, MachineStatus, Machines},
@@ -195,11 +195,13 @@ fn updates_item(updates: &Entity<Updates>, machines: &Entity<Machines>, cx: &App
 /// The switch for whether the sidebar warns of a development build of
 /// either side ([`Fit::Unordered`]).
 fn warn_item() -> SettingItem {
+    let title = "Warn about development builds";
     SettingItem::new(
-        "Warn about development builds",
-        SettingField::switch(
-            |cx: &App| cx.global::<Settings>().warn_other_builds,
-            |warn: bool, cx: &mut App| {
+        title,
+        switch(
+            title,
+            |cx| cx.global::<Settings>().warn_other_builds,
+            |warn, cx| {
                 settings::update(cx, |settings| settings.warn_other_builds = warn);
             },
         ),

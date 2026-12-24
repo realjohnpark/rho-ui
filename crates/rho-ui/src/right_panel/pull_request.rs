@@ -30,7 +30,6 @@ use std::{
 use gpui_kit::base::{ObservedElement, TestSupportExt as _};
 use gpui_kit::component::{
     alert::Alert,
-    button::Button,
     h_flex,
     input::TextareaState,
     skeleton::Skeleton,
@@ -58,7 +57,7 @@ use self::{
     scroll::PageScroll,
 };
 use super::{links::TabLinks, message_with_action, Visibility};
-use crate::design::space;
+use crate::design::{space, Button};
 use crate::failure;
 use crate::typed::{waits_while, Waits};
 use crate::{
@@ -492,6 +491,7 @@ impl PullRequestSurface {
         detail: Option<&PullRequestDetail>,
         owner: Option<AnyElement>,
         trouble: Option<&SharedString>,
+        window: &Window,
         cx: &Context<'_, Self>,
     ) -> AnyElement {
         let content = v_flex().gap_4().child(
@@ -526,7 +526,7 @@ impl PullRequestSurface {
                 checks(detail, cx),
                 cx,
             ))
-            .children(self.actions(detail, cx))
+            .children(self.actions(detail, window, cx))
             .child(section("Description", None, description, cx))
             .when(!detail.threads.is_empty(), |this| {
                 this.child(section(
@@ -675,7 +675,7 @@ impl Render for PullRequestSurface {
             Seen::Pr(summary) => {
                 let detail = prs.detail(&self.at().machine, &summary.id);
                 let owner = self.owner_line(&tree, cx);
-                Some(self.render_pr(summary, detail, owner, reading.trouble.as_ref(), cx))
+                Some(self.render_pr(summary, detail, owner, reading.trouble.as_ref(), window, cx))
             }
         };
         v_flex()

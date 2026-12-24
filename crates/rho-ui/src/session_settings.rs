@@ -58,7 +58,7 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     list::{ListEvent, ListState},
     menu::PopupMenuItem,
@@ -69,8 +69,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, rems, Anchor, AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter,
     FocusHandle, Focusable as _, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, ScrollStrategy, SharedString, StyleRefinement, Styled as _, StyledText,
-    Subscription, Task, WeakEntity, Window,
+    ParentElement as _, Rems, RenderOnce, ScrollStrategy, SharedString, StyleRefinement,
+    Styled as _, StyledText, Subscription, Task, WeakEntity, Window,
 };
 use rho_ui_core::agent_settings::{ModelSelection, SettingKey, SettingValue};
 use rho_ui_core::{
@@ -84,7 +84,7 @@ use crate::agent_sign_in;
 use crate::auths::{Auths, Read};
 use crate::composer::FooterFit;
 use crate::confirm::{Confirmation, Stakes};
-use crate::design::{ghost_on_secondary, quiet, space, CHROME, TOOL};
+use crate::design::{ghost_on_secondary, quiet, space, Button, TouchMenu as _, CHROME, TOOL};
 use crate::experimental;
 use crate::keys;
 use crate::logos;
@@ -96,6 +96,7 @@ use crate::previews;
 use crate::rho_settings::{LeadsRunOn, Loaded, RhoSettings};
 use crate::settings::Settings;
 use crate::view_focus::leave_field_on_press;
+use crate::window_fit;
 pub(crate) use bypass::{Asker, NeedsBypass};
 use bypass::{ModelSwitch, Unswitched};
 use changes::{Answer, Changes, Push};
@@ -1688,13 +1689,8 @@ impl SessionSettings {
             room: Rc::clone(&settings.room),
             focus: settings.panel_focus.clone(),
         };
-        let fast = options.fast_mode() == Some(true);
-        let tooltip = match (settings.name_cut.get(), fast) {
-            (true, true) => Some(format!("{whole} · Fast mode").into()),
-            (true, false) => Some(whole.clone()),
-            (false, true) => Some("Fast mode".into()),
-            (false, false) => None,
-        };
+        let fast = (options.fast_mode() == Some(true)).then_some("Fast mode");
+        let tooltip = settings.name_cut.tooltip(&whole, fast);
         let name = settings.name_cut.watch(name);
         let mark = button_mark(named.model().current(), &settings.provider_entries(), cx);
         let room = Rc::clone(&settings.room);
@@ -1726,10 +1722,14 @@ impl SessionSettings {
                     .with_size(CHROME)
                     .flex_shrink_1()
                     .min_w_0()
-                    .when(fast, |this| this.icon(Lucide::Zap))
+                    .when(fast.is_some(), |this| this.icon(Lucide::Zap))
                     .when_some(tooltip, Button::tooltip)
                     .accessibility_label(whole)
-                    .child(panel_button_label(mark, name, reasoning, cx))
+                    .child(PanelButtonLabel {
+                        mark: mark.into_any_element(),
+                        name,
+                        reasoning,
+                    })
                     .dropdown_caret(true)
                     .disabled(panel.availability == Availability::Disabled),
             )
@@ -1766,6 +1766,16 @@ impl Cut {
         self.0.get()
     }
 
+    /// `whole` where it was cut short, with what else its button says only
+    /// by an icon.
+    fn tooltip(&self, whole: &SharedString, also: Option<&'static str>) -> Option<SharedString> {
+        match (self.get(), also) {
+            (true, Some(also)) => Some(format!("{whole} · {also}").into()),
+            (true, None) => Some(whole.clone()),
+            (false, also) => also.map(SharedString::from),
+        }
+    }
+
     /// Draws `name`, which gives way when space is tight, and draws again
     /// when it starts or stops being cut.
     fn watch(&self, name: SharedString) -> Div {
@@ -1791,32 +1801,55 @@ impl Cut {
 /// name is gone, as text a hair short of its room is cut.
 const NAME_SHRINK: f32 = 1e9;
 
-/// Keep the provider whole. The model's name gives way when space is tight,
-/// and only then the reasoning level. One child keeps the button's gap off
-/// the dot.
-fn panel_button_label(
-    mark: impl IntoElement,
+/// The panel button's label, its provider's mark whole. The model's name
+/// gives way when space is tight, and only then the reasoning level; on a
+/// phone's page, whose controls take more of the footer, the level goes
+/// first, whole. One child keeps the button's gap off the dot.
+#[derive(IntoElement)]
+struct PanelButtonLabel {
+    mark: AnyElement,
     name: Div,
     reasoning: Option<SharedString>,
-    cx: &App,
-) -> impl IntoElement {
-    h_flex()
-        // The mark and its gap, so the caret never slides over the mark.
-        .min_w(rems(1.))
-        .child(mark)
-        .child(
-            name.flex_shrink(NAME_SHRINK)
-                .font_weight(gpui_kit::FontWeight::MEDIUM),
-        )
-        .children(reasoning.map(|level| {
+}
+
+impl RenderOnce for PanelButtonLabel {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let name = self
+            .name
+            .flex_shrink(NAME_SHRINK)
+            .font_weight(gpui_kit::FontWeight::MEDIUM);
+        let level = self.reasoning.map(|level| {
             div()
                 .flex_shrink_1()
                 .min_w_0()
                 .truncate()
                 .text_color(cx.theme().muted_foreground)
                 .child(level)
-        }))
+        });
+        let label = h_flex()
+            // The mark and its gap, so the caret never slides over the mark.
+            .min_w(rems(1.))
+            .child(self.mark);
+        match window_fit::Room::of(window) {
+            window_fit::Room::Sides => label.child(name).children(level),
+            // A level with no room beside the name wraps to a line under
+            // it, which the height hides.
+            window_fit::Room::Page => label.child(
+                h_flex()
+                    .flex_wrap()
+                    .min_w_0()
+                    .h(LABEL_LINE)
+                    .line_height(LABEL_LINE)
+                    .overflow_hidden()
+                    .child(name)
+                    .children(level),
+            ),
+        }
+    }
 }
+
+/// The height of the one line a [`PanelButtonLabel`] shows on a phone's page.
+const LABEL_LINE: Rems = rems(1.25);
 
 /// Mark the provider of the model the button names, not a queued switch.
 fn button_mark(model: &ModelRef, providers: &[ProviderEntry], cx: &App) -> impl IntoElement {
@@ -1970,7 +2003,7 @@ fn choice_menu(
             choices.iter().fold(menu, |menu, choice| {
                 let settings = settings.clone();
                 let change = choice.change.clone();
-                menu.item(
+                menu.row(
                     PopupMenuItem::new(choice.label.clone())
                         .checked(choice.checked)
                         .on_click(move |_, window, cx| {
@@ -1978,6 +2011,7 @@ fn choice_menu(
                                 this.request(change.clone(), window, cx);
                             });
                         }),
+                    window,
                 )
             })
         })

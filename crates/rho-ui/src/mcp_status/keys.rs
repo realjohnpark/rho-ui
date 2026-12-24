@@ -9,7 +9,7 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{Input, InputEvent, InputState},
     v_flex, ActiveTheme as _, Disableable as _, Sizable as _,
@@ -23,7 +23,7 @@ use gpui_kit::{
 use rho_ui_core::{DaemonError, McpSecretKind, McpSecretSlot};
 
 use super::McpStatus;
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, Touch as _, TOOL};
 use crate::sign_in::key_box;
 
 /// Why Save waits: the reload after it waits for the turn's end.
@@ -231,7 +231,8 @@ fn render_key_field(
                         Input::new(&field.input)
                             .id(SharedString::from(ids.clone()))
                             .with_size(TOOL)
-                            .mask_toggle(),
+                            .mask_toggle()
+                            .touch_row(),
                     ),
                 )
                 .child(save),

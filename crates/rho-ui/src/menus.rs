@@ -5,7 +5,6 @@
 //! for Kit's trait, and a context menu's builder calls [`fit`].
 
 use gpui_kit::component::{
-    button::Button,
     menu::{self, PopupMenu},
     scroll::ScrollableElement as _,
     v_flex,
@@ -14,7 +13,10 @@ use gpui_kit::{
     size, Anchor, AnyElement, Context, IntoElement, ParentElement as _, Styled as _, Window,
 };
 
-use crate::window_fit::{popover_list, popup_room, Room};
+use crate::{
+    design::Button,
+    window_fit::{popover_list, popup_room, Room},
+};
 
 /// `menu`, no taller than a phone's page has room for: the rest scrolls.
 pub(crate) fn fit(menu: PopupMenu, window: &Window) -> PopupMenu {

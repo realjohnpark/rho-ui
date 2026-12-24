@@ -24,7 +24,7 @@ use gpui_kit::{
     Styled as _, TextRun, Window,
 };
 
-use crate::design::{CHROME, DISABLED_OPACITY};
+use crate::design::{touch_size, CHROME, DISABLED_OPACITY};
 use crate::motion;
 
 /// How Kit sizes a toggle of [`CHROME`] size, which an item is drawn as.
@@ -78,8 +78,11 @@ const HAIRLINE: Pixels = px(1.);
 )]
 const RING: Pixels = px(2.);
 
-/// The side of a Kit toggle that shows only its icon.
-pub(crate) const SQUARE: Rems = METRICS.least;
+/// The side of a toggle that shows only its icon: a Kit toggle's, or what a
+/// finger hits.
+pub(crate) fn square(window: &Window) -> Pixels {
+    touch_size(METRICS.least, window)
+}
 
 /// A row of `items` joined into one outline, a radio group named `label`
 /// to assistive technology.
@@ -138,7 +141,7 @@ pub(crate) fn item<T: PartialEq>(
         checked,
         takes_change: pick.is_some(),
     };
-    let radio = outline_toggle(radio, look, shown, cx);
+    let radio = outline_toggle(radio, look, shown, window, cx);
     match pick {
         Some(pick) => radio.on_change(move |_, event, window, cx| pick(event, window, cx)),
         // Kept from whatever holds the keyboard around it, as a disabled
@@ -161,7 +164,14 @@ struct Look {
 /// it, as Kit's tabs do (gpui-component 1.1.0's `tab/tab.rs`,
 /// `Tab::render`): inside, the next item doesn't cover it, and it takes
 /// the corners the group's joins leave.
-fn outline_toggle(radio: Radio, look: Look, shown: Option<f32>, cx: &App) -> Radio {
+fn outline_toggle(
+    radio: Radio,
+    look: Look,
+    shown: Option<f32>,
+    window: &Window,
+    cx: &App,
+) -> Radio {
+    let least = square(window);
     let theme = cx.theme();
     let selected = theme.sidebar_accent;
     radio
@@ -169,8 +179,8 @@ fn outline_toggle(radio: Radio, look: Look, shown: Option<f32>, cx: &App) -> Rad
         .items_center()
         .justify_center()
         .line_height(relative(1.25))
-        .min_w(METRICS.least)
-        .h(METRICS.least)
+        .min_w(least)
+        .h(least)
         .px(METRICS.padding)
         .text_size(METRICS.text)
         .rounded(theme.radius)
@@ -252,6 +262,6 @@ pub(crate) fn required_width(
             .shape_line(label, size, &[run], None)
             .width;
         let padded = text + rems(METRICS.padding.0 * 2.).to_pixels(rem);
-        needed + padded.max(METRICS.least.to_pixels(rem)) + HAIRLINE
+        needed + padded.max(square(window)) + HAIRLINE
     })
 }

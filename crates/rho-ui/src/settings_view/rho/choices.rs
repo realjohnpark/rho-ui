@@ -8,14 +8,15 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    rems, AnyElement, App, AppContext as _, ClickEvent, Entity, IntoElement as _, SharedString,
-    Styled as _, Subscription, Window,
+    rems, AnyElement, App, AppContext as _, ClickEvent, Entity, IntoElement as _, Pixels,
+    SharedString, Styled as _, Subscription, Window,
 };
 
 use super::super::{
     narrow::{menu_width, row_width},
     CONTROL_REMS,
 };
+use crate::design::Touch as _;
 use crate::segmented;
 
 #[derive(Clone, PartialEq)]
@@ -60,7 +61,10 @@ pub(in crate::settings_view) enum Layout {
 
 pub(in crate::settings_view) fn layout(items: &[Choice], window: &Window, cx: &App) -> Layout {
     let room = rems(PICKER_REMS).to_pixels(window.rem_size());
-    if items.len() < 2 || items.iter().fold(0., |min, _| min + segmented::SQUARE.0) > PICKER_REMS {
+    let least = items
+        .iter()
+        .fold(Pixels::ZERO, |min, _| min + segmented::square(window));
+    if items.len() < 2 || least > room {
         return Layout::Search;
     }
     let width = segmented::required_width(items.iter().map(|item| item.label.clone()), window, cx);
@@ -175,6 +179,7 @@ pub(super) fn control(
             .w(width)
             .max_w_full()
             .menu_width(menu_width(PICKER_REMS, window))
+            .touch_row()
             .into_any_element()
     }
 }

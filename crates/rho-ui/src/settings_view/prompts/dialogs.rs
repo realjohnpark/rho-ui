@@ -19,6 +19,7 @@ use rho_ui_core::{PromptTemplate, PromptTemplateFile, PromptTemplateSource};
 
 use crate::{
     configured::{Answer, Configured},
+    design::Touch as _,
     machines::MachineId,
     settings_view::configured::form::{lined, Tried},
     settings_view::controls::Open,
@@ -316,7 +317,8 @@ impl Beside<Replaces> for TemplateForm {
                 .id("prompt-name")
                 .aria_label("Name")
                 .prefix(prefix)
-                .disabled(busy),
+                .disabled(busy)
+                .touch_row(),
         );
         let name = lined(name, self.name_problem(cx), "prompt-name-line");
         let problem = Self::text_problem(text).filter(|_| self.tried.get() == Tried::Yes);

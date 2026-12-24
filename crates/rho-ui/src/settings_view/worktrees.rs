@@ -17,10 +17,11 @@ mod words;
 
 use std::{collections::BTreeSet, path::Path};
 
+use crate::design::Button;
 use crate::settings_view::{Destination, Section};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     setting::{SettingField, SettingItem},
     Disableable as _, IconName, Sizable as _,

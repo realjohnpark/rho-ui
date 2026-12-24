@@ -23,6 +23,13 @@ use gpui_kit::{
     StyleRefinement, Styled, Window,
 };
 
+mod touch;
+
+pub(crate) use self::touch::{
+    beside_height, beside_margin, search_size, submenu_icon, touch_growth, touch_pad, touch_size,
+    Button, Clipboard, Reach, Switch, Touch, TouchMenu, Touched, FINGER,
+};
+
 /// Space by the relationship it expresses.
 pub(crate) mod space {
     use gpui_kit::Rems;
@@ -53,6 +60,10 @@ pub(crate) const CONTENT_WIDTH: Rems = Rems(48.);
 /// The widest a reply's prose runs: 42 rem. What a reader scans rather than
 /// reads (its code and tables, diffs, tool output) keeps its column's width.
 pub(crate) const PROSE_WIDTH: Rems = Rems(42.);
+
+/// What Kit pads a row of its command palette, above and below together
+/// (gpui-component 1.1.0's `command/state.rs`, `item_row`).
+pub(crate) const COMMAND_PADDING: Rems = Rems(0.75);
 
 /// A one-line row in a list of mixed rows, all as tall, whatever they
 /// hold: the Agents surface. 32 px: its small title's line is 22.5 px

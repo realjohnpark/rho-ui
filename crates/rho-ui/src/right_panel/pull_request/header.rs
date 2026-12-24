@@ -6,7 +6,7 @@ use std::sync::Arc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     menu::PopupMenuItem,
     tag::Tag,
@@ -20,7 +20,7 @@ use gpui_kit::{
 use rho_ui_core::{PullRequestDetail, PullRequestId, PullRequestReview, PullRequestSummary};
 
 use super::{link::Unlinking, PullRequestSurface};
-use crate::design::space;
+use crate::design::{space, Button, TouchMenu as _};
 use crate::{
     design::{pill, IconLine, OnIconLine, Pill as _, TOOL},
     machines::SessionKey,
@@ -88,19 +88,21 @@ pub(super) fn unlink_button(
                 .collect();
             let asking = matches!(unlinking, Some(Unlinking::Asking));
             let button = button("Unlink from…".into()).disabled(asking);
-            let menu = button.dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
-                let menu = menu.label("Unlink from");
-                items.iter().fold(menu, |menu, (session, label)| {
-                    let (view, session) = (view.clone(), session.clone());
-                    menu.item(
-                        PopupMenuItem::new(label.clone()).on_click(move |_, window, cx| {
-                            let _ = view.update(cx, |this, cx| {
-                                this.unlink(session.clone(), window, cx);
-                            });
-                        }),
-                    )
-                })
-            });
+            let menu =
+                button.dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
+                    let menu = menu.label("Unlink from");
+                    items.iter().fold(menu, |menu, (session, label)| {
+                        let (view, session) = (view.clone(), session.clone());
+                        menu.row(
+                            PopupMenuItem::new(label.clone()).on_click(move |_, window, cx| {
+                                let _ = view.update(cx, |this, cx| {
+                                    this.unlink(session.clone(), window, cx);
+                                });
+                            }),
+                            window,
+                        )
+                    })
+                });
             Some(menu.into_any_element())
         }
     }

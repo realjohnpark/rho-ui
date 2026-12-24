@@ -9,8 +9,7 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button, h_flex, skeleton::Skeleton, spinner::Spinner, v_flex, ActiveTheme as _, Icon,
-    Sizable as _,
+    h_flex, skeleton::Skeleton, spinner::Spinner, v_flex, ActiveTheme as _, Icon, Sizable as _,
 };
 use gpui_kit::{
     div, rems, AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -19,6 +18,7 @@ use gpui_kit::{
 use rho_ui_core::{presentation, Deferred, OutputKind, OutputRef, ToolCall};
 
 use crate::{
+    design::Button,
     transcript::{Ix, IMAGE_HEIGHT},
     words::size,
 };

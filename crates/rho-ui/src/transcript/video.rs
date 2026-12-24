@@ -10,7 +10,7 @@ use futures::{
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     spinner::Spinner,
     text::{
@@ -29,7 +29,7 @@ use std::collections::HashMap;
 
 use super::video_block;
 use crate::{
-    design::space,
+    design::{space, Button},
     folders::{self, NoHost, ReadError},
     machines::Place,
     pictures::{PictureRead, Pictures},

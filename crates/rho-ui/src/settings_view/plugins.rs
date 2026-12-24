@@ -20,13 +20,12 @@ use crate::settings_view::{Destination, Section};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     description_list::DescriptionList,
     h_flex,
     menu::PopupMenuItem,
     setting::{RenderOptions, SettingField, SettingItem},
     spinner::Spinner,
-    switch::Switch,
     v_flex, ActiveTheme as _, Disableable as _, Sizable as _,
 };
 use gpui_kit::{
@@ -44,7 +43,7 @@ use super::{
 };
 use crate::{
     configured::{short, Answer, Change, ChangeState, Configured, Outcome, UpdateAllState},
-    design::space,
+    design::{space, Button, Switch, TouchMenu as _},
     menus::DropdownMenu as _,
     workspaces::tilde,
 };
@@ -552,21 +551,25 @@ fn row_controls(
                 .accessibility_label(format!("{name} actions"))
                 .tooltip("More actions")
                 .disabled(still)
-                .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+                .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
                     let menu = if git {
                         let (configured, row) = (configured.clone(), row.clone());
-                        menu.item(PopupMenuItem::new("Update").on_click(move |_, _, cx| {
-                            row.send(&configured, Change::Update, cx);
-                        }))
+                        menu.row(
+                            PopupMenuItem::new("Update").on_click(move |_, _, cx| {
+                                row.send(&configured, Change::Update, cx);
+                            }),
+                            window,
+                        )
                     } else {
                         menu
                     };
                     let (configured, row, removal) =
                         (configured.clone(), row.clone(), removal.clone());
-                    menu.item(
+                    menu.row(
                         PopupMenuItem::new("Remove…").on_click(move |_, window, cx| {
                             confirm_removal(&configured, &row, &removal, window, cx);
                         }),
+                        window,
                     )
                 })
         };

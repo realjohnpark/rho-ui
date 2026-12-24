@@ -8,7 +8,7 @@ use chrono::{DateTime, Local};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     menu::PopupMenuItem,
     progress::Progress,
@@ -28,7 +28,7 @@ use std::collections::HashSet;
 
 use super::{Limits, MachineId, Pane, RhoApp, Source, State};
 use crate::{
-    design::{space, CONTENT_WIDTH},
+    design::{space, Button, TouchMenu as _, CONTENT_WIDTH},
     logos,
     machines::Machines,
     menus::DropdownMenu as _,
@@ -71,9 +71,9 @@ impl RhoApp {
             )
             .children(window_chrome::caption_room(window, cx));
         let page = v_flex().flex_1().min_w_0().h_full().child(bar);
-        let page = page.child(limits.usage.tabs(cx));
+        let page = page.child(limits.usage.tabs(window, cx));
         let machines = machine_names(self.machines.read(cx));
-        if let Some(body) = limits.usage.body(self, &machines, width, cx) {
+        if let Some(body) = limits.usage.body(self, &machines, width, window, cx) {
             return page.child(body).into_any_element();
         }
         let title = h_flex()
@@ -88,7 +88,7 @@ impl RhoApp {
                 .min_w_0()
                 .gap_2()
                 .child(limits.picker(&machines, cx))
-                .child(self.refresh_button(limits, cx)),
+                .child(self.refresh_button(limits, width, cx)),
         );
         // At 35 rem the pane fits a 10 rem window name, reset, meter,
         // percentage and gutters side by side. Below it, stack the reset.
@@ -115,6 +115,7 @@ impl RhoApp {
     fn refresh_button(
         &self,
         limits: &Limits,
+        width: f32,
         cx: &Context<'_, Self>,
     ) -> impl gpui_kit::IntoElement {
         let targets = self.refresh_targets(limits, cx);
@@ -128,7 +129,9 @@ impl RhoApp {
                 Button::new("limits-refresh")
                     .outline()
                     .icon(Lucide::RotateCw)
-                    .label("Refresh")
+                    .accessibility_label("Refresh")
+                    // Under 19 rem its word goes past the pane's edge.
+                    .when(width >= 19., |button| button.label("Refresh"))
                     .loading(busy)
                     .disabled(targets.is_empty())
                     .on_click(cx.listener(move |app, _, _, cx| app.refresh_limits(&targets, cx))),
@@ -256,12 +259,12 @@ impl Limits {
             .accessibility_label(format!("Machine: {label}"))
             .child(div().min_w_0().truncate().child(label))
             .child(Icon::new(IconName::ChevronDown).small())
-            .dropdown_menu(move |menu, _, _| {
+            .dropdown_menu(move |menu, window, _| {
                 options
                     .iter()
                     .fold(menu.scrollable(true), |menu, (id, name)| {
                         let (app, id) = (app.clone(), id.clone());
-                        menu.item(
+                        menu.row(
                             PopupMenuItem::new(name.clone())
                                 .checked(id == chosen)
                                 .on_click(move |_, _, cx| {
@@ -272,6 +275,7 @@ impl Limits {
                                         }
                                     });
                                 }),
+                            window,
                         )
                     })
             })

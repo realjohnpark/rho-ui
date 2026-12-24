@@ -17,10 +17,8 @@ use std::{mem, rc::Rc, time::Duration};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::{Popup, TestSupportExt as _};
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    popover::Popover,
-    v_flex, ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, ThemeStyled as _,
+    button::ButtonVariants as _, h_flex, popover::Popover, v_flex, ActiveTheme as _, Icon,
+    IconName, Sizable as _, StyledExt as _, ThemeStyled as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -34,7 +32,7 @@ use gpui_kit::{
 use super::{Go, ProjectClick, BADGE_REMS};
 use crate::{
     badge::{Badge, Mark},
-    design::{space, CHROME, TOOL},
+    design::{space, Button, CHROME, TOOL},
     desktop::{self, Handed},
     hang_point::HangPoint,
     machines::MachineTag,

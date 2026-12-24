@@ -4,10 +4,8 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    alert::Alert,
-    button::{Button, ButtonVariants as _},
-    h_flex, v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _, StyledExt as _,
-    ThemeConfig, WindowExt as _,
+    alert::Alert, button::ButtonVariants as _, h_flex, v_flex, ActiveTheme as _, Disableable as _,
+    Icon, Sizable as _, StyledExt as _, ThemeConfig, WindowExt as _,
 };
 use gpui_kit::{
     div, rems, AnyElement, Context, ExternalPaths, InteractiveElement as _, IntoElement,
@@ -18,7 +16,7 @@ use std::rc::Rc;
 
 use super::thumbnail::{thumbnail, THUMB_ASPECT};
 use super::{Check, Import};
-use crate::design::{ghost_on_secondary, space, TOOL};
+use crate::design::{ghost_on_secondary, space, Button, TOOL};
 use crate::themes::{CustomText, Look};
 use crate::typed::{textarea, OnRestart};
 

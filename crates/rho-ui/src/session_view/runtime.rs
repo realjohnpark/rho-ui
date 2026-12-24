@@ -5,7 +5,7 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::{button::Button, h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _};
+use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _};
 use gpui_kit::{
     div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement as _,
     ParentElement as _, SharedString, Styled as _,
@@ -13,7 +13,7 @@ use gpui_kit::{
 use rho_ui_core::{RunState, Runtime};
 
 use super::{SessionEvent, SessionView};
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, TOOL};
 
 impl SessionView {
     /// Whether the session's runtime lost its own copy of the

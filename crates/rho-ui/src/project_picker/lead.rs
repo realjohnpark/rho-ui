@@ -11,7 +11,7 @@ use std::fmt::Write as _;
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     label::Label,
     list::{ListItem, ListState},
@@ -24,7 +24,7 @@ use gpui_kit::{
 };
 
 use super::{checkbox, newest_checkout, Candidate, ProjectList, ProjectPicker, Tone};
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, TOOL};
 use crate::{
     badge::Badge,
     cloning::Source,

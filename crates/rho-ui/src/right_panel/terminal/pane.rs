@@ -5,7 +5,6 @@ use std::rc::Rc;
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader},
     h_flex,
     scroll::Scrollbar,
@@ -24,7 +23,7 @@ use super::{
     OpenLink, TerminalView,
 };
 use crate::{
-    design::{space, TOOL},
+    design::{space, Button, TOOL},
     folders::NoHost,
     machines::Place,
     workspaces::Workspaces,

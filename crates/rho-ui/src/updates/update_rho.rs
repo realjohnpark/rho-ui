@@ -1,6 +1,6 @@
 //! What updates Rho on a machine, beside each message that asks for it.
 
-use gpui_kit::component::{button::Button, Sizable as _};
+use gpui_kit::component::Sizable as _;
 use gpui_kit::{
     div, rems, App, Entity, Global, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, SharedString, Styled as _, TestSupportExt as _, Window,
@@ -8,6 +8,7 @@ use gpui_kit::{
 
 use super::{dialog, Updates};
 use crate::{
+    design::Button,
     machines::MachineId,
     rho_install::{render_by_hand, render_check_failed},
 };

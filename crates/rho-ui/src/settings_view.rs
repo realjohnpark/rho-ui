@@ -47,7 +47,6 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     dialog::DialogEntrance,
     group_box::GroupBoxVariant,
     h_flex,
@@ -68,12 +67,12 @@ use gpui_kit::{
     Window,
 };
 
-use crate::design::space;
+use crate::confirm::{open_dialog, to_the_edges, Corner};
+use crate::design::{space, Button, Reach, Touch as _, TouchMenu as _};
 use crate::keys::main_modifier;
 use crate::{
     auths::Auths,
     configured::Configured,
-    confirm::holding,
     forge::Forges,
     machines::{unreachable_note, MachineId, MachineStatus, Machines, Place},
     menus::DropdownMenu as _,
@@ -168,14 +167,13 @@ pub(crate) fn open(mut app: AppState, start: Start, window: &mut Window, cx: &mu
         view
     });
     let shown = view.clone();
-    crate::confirm::open_dialog(window, cx, move |dialog, window, cx| {
+    open_dialog(window, cx, move |dialog, window, cx| {
         let view = view.clone();
         let dialog = dialog
             .entrance(DialogEntrance::Fade)
             .centered()
-            .w(dialog_size(window, cx).width + DIALOG_BORDER * 2.)
-            .p_0();
-        holding(dialog, move || view.clone())
+            .w(dialog_size(window, cx).width + DIALOG_BORDER * 2.);
+        to_the_edges(dialog, Corner::Close, window, move || view.clone())
     });
     if Room::of(window) == Room::Page {
         // Kit would open it in the search box, which raises a phone's keyboard.
@@ -466,6 +464,7 @@ impl SettingsView {
                     .w(rems(CONTROL_REMS))
                     .max_w_full()
                     .menu_width(narrow::menu_width(20., window))
+                    .touch_row()
             })
             .on_reset(
                 move |cx| role.current(cx.global::<Settings>()) != role.default_family(),
@@ -663,16 +662,17 @@ impl MachineDropdown {
             )
             .accessibility_label(self.name.clone())
             .dropdown_caret(true)
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
                 choices.iter().fold(
                     menu.scrollable(true).check_side(Side::Right),
                     |menu, (machine, label, icon)| {
                         let (machine, pick) = (machine.clone(), Rc::clone(&pick));
-                        menu.item(
+                        menu.row(
                             PopupMenuItem::new(label.clone())
                                 .icon(icon.clone())
                                 .checked(machine == shown)
                                 .on_click(move |_, window, cx| pick(machine.clone(), window, cx)),
+                            window,
                         )
                     },
                 )
@@ -857,13 +857,6 @@ impl SettingsView {
     /// The Appearance page: the mode and themes, the scale, the fonts, whether
     /// scrolling glides, and which Enter sends.
     fn appearance_page(&self, front: Front, cx: &App) -> SettingPage {
-        let scales: Vec<(SharedString, SharedString)> = UiScale::CHOICES
-            .into_iter()
-            .map(|scale| {
-                let percent = SharedString::from(scale.percent().to_string());
-                (percent, format!("{}%", scale.percent()).into())
-            })
-            .collect();
         let page = "Appearance";
         SettingPage::new(page)
             .icon(IconName::Palette)
@@ -871,54 +864,28 @@ impl SettingsView {
             .resettable(true)
             .header_style(&page_header())
             .group(front.group(page, [appearance::theme_item(cx)]))
-            .group(
-                front.group(
-                    page,
-                    [
-                        SettingItem::render(|_, _, _| {
-                            div()
-                                .text_sm()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child("Typography")
-                        }),
-                        SettingItem::new(
-                            "UI scale",
-                            SettingField::dropdown(
-                                scales,
-                                |cx: &App| {
-                                    cx.global::<Settings>()
-                                        .ui_scale
-                                        .percent()
-                                        .to_string()
-                                        .into()
-                                },
-                                |percent: SharedString, cx: &mut App| {
-                                    if let Some(scale) =
-                                        percent.parse().ok().and_then(UiScale::from_percent)
-                                    {
-                                        update(cx, |settings| settings.ui_scale = scale);
-                                    }
-                                },
-                            )
-                            .default_value(UiScale::default().percent().to_string())
-                            .w(rems(CONTROL_REMS))
-                            .max_w_full()
-                            .justify_between(),
-                        )
-                        .keywords(["zoom", "size", "magnification"]),
-                        self.font_item(FontRole::Ui, "UI font").keywords([
-                            "interface",
-                            "typeface",
-                            &cx.global::<Settings>().ui_font,
-                        ]),
-                        self.font_item(FontRole::Code, "Code font").keywords([
-                            "monospace",
-                            "typeface",
-                            &cx.global::<Settings>().code_font,
-                        ]),
-                    ],
-                ),
-            )
+            .group(front.group(
+                page,
+                [
+                    SettingItem::render(|_, _, _| {
+                        div()
+                            .text_sm()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Typography")
+                    }),
+                    scale_item(),
+                    self.font_item(FontRole::Ui, "UI font").keywords([
+                        "interface",
+                        "typeface",
+                        &cx.global::<Settings>().ui_font,
+                    ]),
+                    self.font_item(FontRole::Code, "Code font").keywords([
+                        "monospace",
+                        "typeface",
+                        &cx.global::<Settings>().code_font,
+                    ]),
+                ],
+            ))
             .group({
                 let scrolling = SmoothScroll::applies(cx).then(scrolling_item);
                 let items = [streaming_item(cx)].into_iter().chain(scrolling);
@@ -933,15 +900,52 @@ impl SettingsView {
     }
 }
 
+/// The menu of UI scales.
+fn scale_item() -> SettingItem {
+    let title = "UI scale";
+    let named = |scale: UiScale| SharedString::from(format!("{}%", scale.percent()));
+    SettingItem::new(
+        title,
+        SettingField::render(move |options, _, cx| {
+            let current = cx.global::<Settings>().ui_scale;
+            Button::new("ui-scale")
+                .accessibility_label(format!("{title}: {}", named(current)))
+                .label(named(current))
+                .dropdown_caret(true)
+                .outline()
+                .with_size(options.size())
+                .w(rems(CONTROL_REMS))
+                .max_w_full()
+                .justify_between()
+                .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
+                    UiScale::CHOICES.into_iter().fold(menu, |menu, scale| {
+                        let item = PopupMenuItem::new(named(scale))
+                            .checked(scale == current)
+                            .on_click(move |_, _, cx| {
+                                update(cx, |settings| settings.ui_scale = scale);
+                            });
+                        menu.row(item, window)
+                    })
+                })
+        })
+        .on_reset(
+            |cx| cx.global::<Settings>().ui_scale != UiScale::default(),
+            |_, cx| update(cx, |settings| settings.ui_scale = UiScale::default()),
+        ),
+    )
+    .keywords(["zoom", "size", "magnification"])
+}
+
 /// The switch for the transcript's rail of turns.
 fn turn_ticks_item() -> SettingItem {
+    let title = "Turn ticks";
+    let set = |shown: bool, cx: &mut App| update(cx, |settings| settings.turn_ticks = shown);
     SettingItem::new(
-        "Turn ticks",
-        SettingField::switch(
-            |cx: &App| cx.global::<Settings>().turn_ticks,
-            |shown: bool, cx: &mut App| update(cx, |settings| settings.turn_ticks = shown),
-        )
-        .default_value(true),
+        title,
+        controls::switch(title, |cx| cx.global::<Settings>().turn_ticks, set).on_reset(
+            |cx| !cx.global::<Settings>().turn_ticks,
+            move |_, cx| set(true, cx),
+        ),
     )
 }
 
@@ -1088,7 +1092,7 @@ fn send_key_item() -> SettingItem {
 
 fn notifications_page(front: Front, cx: &App) -> SettingPage {
     let choices = Notifications::CHOICES;
-    let field = SettingField::render(move |options, _, cx| {
+    let field = SettingField::render(move |options, window, cx| {
         let current = cx.global::<Settings>().notifications;
         RadioGroup::vertical("desktop-notifications")
             .children(choices.map(|choice| {
@@ -1096,6 +1100,7 @@ fn notifications_page(front: Front, cx: &App) -> SettingPage {
                     .accessibility_label(format!("Desktop notifications: {}", choice.label()))
                     .with_size(options.size())
                     .label(choice.label())
+                    .touch_in(Reach::Line, window)
             }))
             .selected_index(choices.iter().position(|choice| *choice == current))
             .on_change(move |index, _, cx| {

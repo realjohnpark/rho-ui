@@ -3,14 +3,12 @@
 //! stand, and how many more the session links.
 
 use gpui_kit::assets::IconName as Lucide;
-use gpui_kit::component::{
-    button::Button, h_flex, separator::Separator, ColorName, Icon, Sizable as _, Theme,
-};
+use gpui_kit::component::{h_flex, separator::Separator, ColorName, Icon, Sizable as _, Theme};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{div, Div, ElementId, Hsla, ParentElement as _, Styled as _};
 use rho_ui_core::{session_list::Check, PullRequestState};
 
-use crate::design::{pill, Pill as _};
+use crate::design::{pill, Button, Pill as _};
 use crate::pull_requests::Mark;
 
 /// How a PR's state reads, on the Pull request surface and in its mark:

@@ -13,7 +13,6 @@ mod view;
 use std::cell::Cell;
 
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     input::{InputEvent, InputState},
     select::{SearchableVec, SelectEvent, SelectItem, SelectState},
@@ -30,6 +29,7 @@ use rho_ui_core::{
 };
 
 use super::{HooksPage, EVENTS};
+use crate::design::Button;
 use crate::settings_view::configured::form::Tried;
 use crate::settings_view::exit::{self, Exit, Leaves};
 use crate::{

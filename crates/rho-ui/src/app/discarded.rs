@@ -2,10 +2,11 @@
 //! out of the sidebar, for as long as the notice that offers to undo it
 //! shows, then goes, and its session with it.
 
-use gpui_kit::component::{button::Button, notification::Notification, WindowExt as _};
+use gpui_kit::component::{notification::Notification, WindowExt as _};
 use gpui_kit::{Context, ElementId, EntityId, Window};
 
 use super::{Pane, RhoApp, Standing};
+use crate::design::Button;
 use crate::{draft::DraftView, machines::MachineId};
 
 /// Names the notice of each discarded draft, with its [`notice_key`].
@@ -94,7 +95,7 @@ fn offer_undo(id: EntityId, window: &mut Window, cx: &mut Context<'_, RhoApp>) {
     let notice = Notification::new()
         .id1::<DiscardedDraft>(notice_key(id))
         .message("Draft discarded")
-        .action(move |_, _, cx| {
+        .action(move |_, window, cx| {
             let app = undo.clone();
             Button::new("undo-discard")
                 .outline()
@@ -103,6 +104,7 @@ fn offer_undo(id: EntityId, window: &mut Window, cx: &mut Context<'_, RhoApp>) {
                     notice.dismiss(window, cx);
                     let _ = app.update(cx, |app, cx| app.undo_discard(id, window, cx));
                 }))
+                .into_kit(window)
         })
         // An action keeps a notice up until it is closed; this one goes by
         // itself, as others do.

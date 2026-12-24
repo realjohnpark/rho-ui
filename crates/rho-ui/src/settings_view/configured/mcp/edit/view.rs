@@ -4,7 +4,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::DialogFooter,
     form::{field, h_form, Field},
     input::Input,
@@ -18,6 +18,7 @@ use gpui_kit::{
 use rho_ui_core::{DraftProblem, McpRuns, McpSave, McpServerDraft};
 
 use super::{Phase, ServerForm, Test, LABEL_REMS};
+use crate::design::{Button, Reach, Touch as _};
 use crate::settings_view::configured::form::{lined, refused, Lines};
 use crate::settings_view::exit;
 
@@ -86,13 +87,14 @@ impl ServerForm {
     }
 
     /// The name, and how it runs.
-    fn head(&self, lines: &Lines<Spot>, cx: &mut Context<'_, Self>) -> [Field; 2] {
+    fn head(&self, lines: &Lines<Spot>, window: &Window, cx: &mut Context<'_, Self>) -> [Field; 2] {
         let saving = matches!(self.phase, Phase::Saving);
         let editing = self.save == McpSave::Edit;
         let mut name = field().label("Name").child(
             Input::new(&self.name)
                 .id("mcp-name")
-                .disabled(saving || editing),
+                .disabled(saving || editing)
+                .touch_row(),
         );
         name = lined(name, lines.at(Spot::Name), "mcp-name-line");
         let pick = cx.entity().downgrade();
@@ -103,8 +105,18 @@ impl ServerForm {
                     McpRuns::Command => 0,
                     McpRuns::Url => 1,
                 })
-                .child(Tab::new().label("Command").disabled(saving))
-                .child(Tab::new().label("URL").disabled(saving))
+                .child(
+                    Tab::new()
+                        .label("Command")
+                        .disabled(saving)
+                        .touch_in(Reach::Area, window),
+                )
+                .child(
+                    Tab::new()
+                        .label("URL")
+                        .disabled(saving)
+                        .touch_in(Reach::Area, window),
+                )
                 .on_click(move |ix: &usize, _, cx| {
                     let runs = if *ix == 1 {
                         McpRuns::Url
@@ -122,19 +134,28 @@ impl ServerForm {
         let saving = matches!(self.phase, Phase::Saving);
         match self.runs {
             McpRuns::Command => {
-                let mut command = field()
-                    .label("Command")
-                    .child(Input::new(&self.command).id("mcp-command").disabled(saving));
+                let mut command = field().label("Command").child(
+                    Input::new(&self.command)
+                        .id("mcp-command")
+                        .disabled(saving)
+                        .touch_row(),
+                );
                 command = lined(command, lines.at(Spot::Command), "mcp-command-line");
-                let folder = field()
-                    .label("Folder")
-                    .child(Input::new(&self.folder).id("mcp-folder").disabled(saving));
+                let folder = field().label("Folder").child(
+                    Input::new(&self.folder)
+                        .id("mcp-folder")
+                        .disabled(saving)
+                        .touch_row(),
+                );
                 vec![command, folder]
             }
             McpRuns::Url => {
-                let mut url = field()
-                    .label("URL")
-                    .child(Input::new(&self.url).id("mcp-url").disabled(saving));
+                let mut url = field().label("URL").child(
+                    Input::new(&self.url)
+                        .id("mcp-url")
+                        .disabled(saving)
+                        .touch_row(),
+                );
                 url = lined(url, lines.at(Spot::Url), "mcp-url-line");
                 vec![url]
             }
@@ -142,12 +163,17 @@ impl ServerForm {
     }
 
     /// The variables or headers.
-    fn values_field(&self, lines: &Lines<Spot>, cx: &mut Context<'_, Self>) -> Field {
+    fn values_field(
+        &self,
+        lines: &Lines<Spot>,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Field {
         let (noun, label) = match self.runs {
             McpRuns::Command => ("variable", "Environment"),
             McpRuns::Url => ("header", "Headers"),
         };
-        let rows = self.rows().render(noun, &self.phase, cx);
+        let rows = self.rows().render(noun, &self.phase, window, cx);
         let values = field().label(label).items_start().child(rows);
         lined(values, lines.at(Spot::Values), "mcp-values-line")
     }
@@ -207,11 +233,11 @@ impl Render for ServerForm {
         let lines = self.lines(&draft);
         let form = h_form()
             .label_width(window.rem_size() * LABEL_REMS)
-            .children(self.head(&lines, cx))
+            .children(self.head(&lines, window, cx))
             .children(self.reach(&lines));
         let values = h_form()
             .label_width(window.rem_size() * LABEL_REMS)
-            .child(self.values_field(&lines, cx));
+            .child(self.values_field(&lines, window, cx));
         let tested = match &self.test {
             Test::Said(tested) => Some(tested.alert("mcp-tested", cx)),
             Test::Idle | Test::Running { .. } => None,

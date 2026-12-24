@@ -14,7 +14,7 @@ use std::{
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::DialogFooter,
     form::{field, h_form, Field},
     h_flex,
@@ -30,7 +30,7 @@ use gpui_kit::{
 };
 use rho_ui_core::{IfExists, PluginConflict, PluginError, PluginInstallSource, PluginScope};
 
-use crate::design::space;
+use crate::design::{space, Button, Reach, Touch as _};
 use crate::failure;
 use crate::{configured::Configured, machines::MachineId, workspaces::tilde};
 
@@ -267,7 +267,7 @@ impl AddPlugin {
     }
 
     /// The choice of whose plugins root it goes in.
-    fn scope_choice(&self, cx: &mut Context<'_, Self>) -> Field {
+    fn scope_choice(&self, window: &Window, cx: &mut Context<'_, Self>) -> Field {
         let project = self.target.workspace.as_deref().map(|workspace| {
             format!(
                 "This project ({})",
@@ -283,11 +283,16 @@ impl AddPlugin {
             RadioGroup::horizontal("plugin-scope")
                 .selected_index(Some(selected))
                 .disabled(self.installing())
-                .child(Radio::new("plugin-scope-user").label("Just you"))
+                .child(
+                    Radio::new("plugin-scope-user")
+                        .label("Just you")
+                        .touch_in(Reach::Line, window),
+                )
                 .child(
                     Radio::new("plugin-scope-project")
                         .label(project.clone().unwrap_or_else(|| "This project".to_owned()))
-                        .disabled(project.is_none()),
+                        .disabled(project.is_none())
+                        .touch_in(Reach::Line, window),
                 )
                 .on_click(move |ix: &usize, _, cx| {
                     let scope = if *ix == 1 {
@@ -305,7 +310,7 @@ impl AddPlugin {
     }
 
     /// The choice of copying the folder or linking to it.
-    fn how_choice(&self, cx: &mut Context<'_, Self>) -> Field {
+    fn how_choice(&self, window: &Window, cx: &mut Context<'_, Self>) -> Field {
         let view = cx.entity().downgrade();
         let selected = match self.how {
             How::Copy => 0,
@@ -315,8 +320,16 @@ impl AddPlugin {
             RadioGroup::horizontal("plugin-how")
                 .selected_index(Some(selected))
                 .disabled(self.installing())
-                .child(Radio::new("plugin-how-copy").label("A copy"))
-                .child(Radio::new("plugin-how-link").label("A link"))
+                .child(
+                    Radio::new("plugin-how-copy")
+                        .label("A copy")
+                        .touch_in(Reach::Line, window),
+                )
+                .child(
+                    Radio::new("plugin-how-link")
+                        .label("A link")
+                        .touch_in(Reach::Line, window),
+                )
                 .on_click(move |ix: &usize, _, cx| {
                     let how = if *ix == 1 { How::Link } else { How::Copy };
                     let _ = view.update(cx, |this, cx| {
@@ -413,7 +426,7 @@ impl Render for AddPlugin {
             .child(
                 h_form()
                     .label_width(window.rem_size() * 5.)
-                    .child(self.scope_choice(cx))
+                    .child(self.scope_choice(window, cx))
                     .child(
                         field().label("Source").child(
                             v_flex()
@@ -422,12 +435,13 @@ impl Render for AddPlugin {
                                 .child(
                                     Input::new(&self.source)
                                         .id("plugin-source")
-                                        .disabled(installing),
+                                        .disabled(installing)
+                                        .touch_row(),
                                 )
                                 .children(self.note(cx)),
                         ),
                     )
-                    .when(folder, |form| form.child(self.how_choice(cx))),
+                    .when(folder, |form| form.child(self.how_choice(window, cx))),
             )
             .children(replace)
             .child(DialogFooter::new().child(cancel).child(submit))

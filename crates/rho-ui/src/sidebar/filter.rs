@@ -8,7 +8,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
     badge::Badge,
-    button::{Button, ButtonCustomVariant, ButtonVariants as _},
+    button::{ButtonCustomVariant, ButtonVariants as _},
     input::InputState,
     popover::Popover,
     ActiveTheme as _, Sizable as _, Size,
@@ -24,7 +24,7 @@ use rho_ui_core::platform;
 use super::SidebarView;
 use crate::{
     badge::Mark,
-    design::FIELD,
+    design::{Button, FIELD},
     machine_icon::MachineIcon,
     machines::{Connection, MachineId, MachineTag, Machines, Place},
     repo,

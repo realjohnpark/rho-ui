@@ -25,10 +25,8 @@ use std::{cell::Cell, rc::Rc};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    tooltip::Tooltip,
-    ActiveTheme as _, Sizable as _, Size, StyledExt as _,
+    button::ButtonVariants as _, h_flex, tooltip::Tooltip, ActiveTheme as _, Sizable as _, Size,
+    StyledExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -40,7 +38,9 @@ use gpui_kit::{
 use rho_ui_core::Runtime;
 
 use crate::{
-    design::{space, IconLine, OnIconLine as _, CHROME, PANE_INSET},
+    design::{
+        space, touch_size, Button, IconLine, OnIconLine as _, Touch as _, CHROME, PANE_INSET,
+    },
     logos,
     machines::MachineTag,
     project_stack::{self, Naming, ProjectStack},
@@ -297,7 +297,7 @@ impl RenderOnce for TitleBar {
             .flex_shrink_0()
             .gap(space::SIBLING)
             .children(mark)
-            .children(tool_cluster(tools, stand_in, cx))
+            .children(tool_cluster(tools, stand_in, window, cx))
             .map(|right| caption_room(right, stand_in, window, cx))
             .children(right_probe);
         h_flex()
@@ -520,11 +520,16 @@ impl Probes {
 /// `design::CHROME`.
 const TOGGLE_REMS: f32 = 2.;
 
+/// The toggles' width in `window`.
+fn toggle_width(window: &Window) -> Rems {
+    rems(touch_size(Rems(TOGGLE_REMS), window) / window.rem_size())
+}
+
 /// Where the top row of a phone's page starts, right of the button that
 /// opens the sidebar, which the app draws over each page
 /// (`app/over.rs`). `None` where the sidebar is beside the page.
 pub(crate) fn page_row_start(window: &Window) -> Option<Rems> {
-    (Room::of(window) == Room::Page).then(|| PANE_INSET + rems(TOGGLE_REMS))
+    (Room::of(window) == Room::Page).then(|| PANE_INSET + toggle_width(window))
 }
 
 /// How the bar's stand-ins for the hidden panel, its toggle and the window
@@ -555,7 +560,7 @@ impl StandIn {
         let shown = PanelLayout::shown(cx);
         Self {
             opacity: shown.stand_in(),
-            kept: shown.room_kept(lead + rems(TOGGLE_REMS) + caption),
+            kept: shown.room_kept(lead + toggle_width(window) + caption),
             lead,
         }
     }
@@ -565,7 +570,12 @@ impl StandIn {
 /// hidden, its toggle: one cluster, [`space::PART`] apart. `None` when it
 /// would be empty, so it takes no gap. As the panel shows or hides, the
 /// toggle fades and takes its room by degrees ([`StandIn`]).
-fn tool_cluster(tools: Vec<AnyElement>, stand_in: StandIn, cx: &App) -> Option<impl IntoElement> {
+fn tool_cluster(
+    tools: Vec<AnyElement>,
+    stand_in: StandIn,
+    window: &Window,
+    cx: &App,
+) -> Option<impl IntoElement> {
     let StandIn {
         opacity,
         kept,
@@ -583,7 +593,7 @@ fn tool_cluster(tools: Vec<AnyElement>, stand_in: StandIn, cx: &App) -> Option<i
         div()
             .flex_shrink_0()
             .overflow_hidden()
-            .w(rems(TOGGLE_REMS * kept))
+            .w(toggle_width(window) * kept)
             .when(!only_toggle, |room| room.ml(-lead * (1. - kept)))
             .opacity(opacity)
             .child(toggle)
@@ -687,6 +697,7 @@ fn project_step(
                     go(window, cx);
                 }
             })
+            .touch_row()
             .into_any_element(),
         None => step.into_any_element(),
     };

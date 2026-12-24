@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::{DialogEntrance, DialogFooter, DialogId},
     form::{field, v_form},
     input::{Input, InputEvent, InputState},
@@ -21,6 +21,7 @@ use super::{file, place};
 use crate::{
     configured::{Answer, Configured},
     confirm::open_dialog,
+    design::{Button, Touch as _},
     machines::MachineId,
     settings_view::configured::{
         form::{lined, Tried},
@@ -163,9 +164,12 @@ impl NewSkill {
 impl Render for NewSkill {
     fn render(&mut self, _: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let problem = self.problem(self.name.read(cx).value().trim());
-        let name = field()
-            .label("Name")
-            .child(Input::new(&self.name).id("skill-name").aria_label("Name"));
+        let name = field().label("Name").child(
+            Input::new(&self.name)
+                .id("skill-name")
+                .aria_label("Name")
+                .touch_row(),
+        );
         let name = match problem {
             Some(problem) => lined(name, Some(problem), "skill-name-line"),
             None => name.description("Other agents that use ~/.agents/skills get it too."),

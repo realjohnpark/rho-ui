@@ -4,17 +4,16 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     group_box::GroupBoxVariant,
     h_flex,
     setting::{SettingField, SettingItem, SettingPage},
-    switch::Switch,
     ActiveTheme as _, Sizable as _,
 };
 use gpui_kit::{div, App, Div, ParentElement as _, SharedString, Styled as _};
 
 use super::{narrow::Front, page_header};
-use crate::design::space;
+use crate::design::{space, Button, Switch};
 use crate::experimental::{Feature, FEATURES};
 use crate::settings::{update, Settings};
 

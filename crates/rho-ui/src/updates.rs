@@ -17,11 +17,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    spinner::Spinner,
-    tag::Tag,
-    ActiveTheme as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, spinner::Spinner, tag::Tag, ActiveTheme as _, Icon,
+    Sizable as _,
 };
 use gpui_kit::{
     assets::IconName as Lucide, div, AnyElement, App, Context, Entity, IntoElement as _,
@@ -30,7 +27,7 @@ use gpui_kit::{
 use rho_ui_core::{server::wire::Check, OfferState};
 use web_time::Instant;
 
-use crate::design::{space, IconLine, TOOL};
+use crate::design::{space, Button, IconLine, TOOL};
 use crate::{
     app_update::{AppUpdate, Restart, Server},
     design::{OnIconLine as _, Pill as _},

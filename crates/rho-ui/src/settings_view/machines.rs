@@ -17,7 +17,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::{ObservedElement, TestSupportExt as _};
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     group_box::GroupBoxVariant,
     h_flex,
     input::{InputEvent, InputState},
@@ -44,7 +44,7 @@ use self::mcp::McpFields;
 use self::setup::SetupFields;
 use super::{update, SettingsView, CONTROL_REMS, MIN_HEIGHT_REMS};
 use crate::{
-    design::space,
+    design::{space, touch_size, Button, TouchMenu as _},
     machines::{self, MachineId, Machines, Reach, RemoteMachine, DEFAULT_REMOTE_RHO},
     menus::DropdownMenu as _,
     rho_settings::RhoSettings,
@@ -324,6 +324,20 @@ const TOOLBAR_ROW: Rems = rems(2.);
 /// Whether the toolbar takes two rows in a page `across` wide.
 fn toolbar_stacks(across: Rems) -> bool {
     across.0 < TOOLBAR_SMALL.0
+}
+
+/// The toolbar's one row as [`AROUND_VIEW`] has it, 32 pixels: its views'.
+const TOOLBAR_VIEWS: Rems = rems(2.);
+
+/// How much higher a phone's page's toolbar, `across` wide, is than its
+/// tools' own sizes make it.
+fn toolbar_growth(across: Rems, window: &Window) -> Rems {
+    let grown = |row: Rems| rems(touch_size(row, window) / window.rem_size()) - row;
+    if toolbar_stacks(across) {
+        grown(TOOLBAR_VIEWS) + grown(TOOLBAR_ROW - space::SIBLING)
+    } else {
+        grown(TOOLBAR_VIEWS)
+    }
 }
 
 /// What [`SettingsView::no_machines`] takes of the graph's height, while
@@ -654,8 +668,8 @@ impl SettingsView {
         } else {
             0.
         };
-        let fill = rems((dialog.height / rem - AROUND_VIEW.0 - second_row).max(0.));
-        size(across, fill)
+        let around = AROUND_VIEW.0 + second_row + toolbar_growth(across, window).0;
+        size(across, rems((dialog.height / rem - around).max(0.)))
     }
 
     /// The toolbar, then the view of the machines, with the inspector
@@ -689,7 +703,8 @@ impl SettingsView {
                     inspected_height(fill)
                 } else if none.is_some() {
                     // The view's gap is 1 rem.
-                    let least = fill.0.min(MIN_HEIGHT_REMS - AROUND_VIEW.0);
+                    let grown = toolbar_growth(across, window).0;
+                    let least = fill.0.min(MIN_HEIGHT_REMS - AROUND_VIEW.0 - grown);
                     rems((fill.0 - NO_MACHINES.0 - 1.).max(least))
                 } else {
                     fill
@@ -697,7 +712,7 @@ impl SettingsView {
                 let mut room = size(across, height);
                 // How many clients this machine shows depends on where its
                 // satellites stand in this room.
-                let arranged = graph::arrange(self, room, cx);
+                let arranged = graph::arrange(self, room, window, cx);
                 let extra = arranged.extra_height(room, fill);
                 room.height += extra;
                 if self.machines.mcp.set_labels(arranged.labels) {
@@ -906,32 +921,35 @@ impl SettingsView {
             .with_size(size)
             .label("Advanced")
             .dropdown_caret(true)
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
                 let (link, address, copy) = (view.clone(), view.clone(), view.clone());
                 let from = from.clone();
                 menu.when(links, |menu| {
-                    menu.item(
+                    menu.row(
                         PopupMenuItem::new("Link machines…")
                             .icon(Icon::new(Lucide::Link))
                             .on_click(move |_, window, cx| {
                                 link_dialog::open(&link, from.clone(), None, window, cx);
                             }),
+                        window,
                     )
                 })
-                .item(
+                .row(
                     PopupMenuItem::new("Add by address…")
                         .icon(Icon::new(Lucide::Globe))
                         .on_click(move |_, window, cx| {
                             let _ = address.update(cx, |this, cx| this.add_by_address(window, cx));
                         }),
+                    window,
                 )
-                .item(
+                .row(
                     PopupMenuItem::new("Copy settings…")
                         .icon(Icon::new(Lucide::Copy))
                         .on_click(move |_, _, cx| {
                             let _ =
                                 copy.update(cx, |this, cx| this.open_panel(Inspected::Sync, cx));
                         }),
+                    window,
                 )
             })
     }

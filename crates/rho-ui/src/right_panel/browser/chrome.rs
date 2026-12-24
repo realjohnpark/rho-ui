@@ -9,7 +9,7 @@ use std::{ops::Range, rc::Rc};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonCustomVariant, ButtonVariants as _},
+    button::{ButtonCustomVariant, ButtonVariants as _},
     h_flex,
     input::{Input, InputEvent, InputState},
     menu::PopupMenuItem,
@@ -26,7 +26,9 @@ use gpui_kit::{
 use rho_ui_core::{BrowserDestination, BrowserDriver, BrowserState, BrowserTab};
 
 use super::{takes_address, BrowserSurface};
-use crate::design::{space, IconLine, OnIconLine as _, TOOL};
+use crate::design::{
+    space, touch_growth, Button, IconLine, OnIconLine as _, Reach, Touch as _, TouchMenu as _, TOOL,
+};
 use crate::menus::DropdownMenu as _;
 
 /// The narrowest the address gets before the toolbar's other parts give
@@ -69,6 +71,22 @@ impl Room {
     const ICON: Rems = Rems(1.5);
     /// The switch's padding and border beside its label.
     const LABEL_EXTRA: Rems = Rems(1.125);
+
+    /// [`Self::of`] a toolbar `width` wide in `window`, whose buttons may be
+    /// a finger's size.
+    fn left_by(width: Pixels, driver: Option<BrowserDriver>, window: &Window) -> Self {
+        // The menu and the switch, and what the person steps with.
+        let buttons = if driver == Some(BrowserDriver::User) {
+            5.
+        } else {
+            2.
+        };
+        let width = width - touch_growth(TOOL, window) * buttons;
+        let label = driver.map_or(Pixels::ZERO, |driver| {
+            text_width(Switch::of(driver).label, window)
+        });
+        Self::of(width, driver, label, window.rem_size())
+    }
 
     /// The room a toolbar `width` wide has while `driver` drives, its
     /// switch's label `label` wide, at `rem` pixels a rem.
@@ -172,12 +190,8 @@ impl BrowserSurface {
         let driving = driver == Some(BrowserDriver::User);
         let connected = self.down(cx).is_none();
         let switch = driver.map(Switch::of);
-        let rem = window.rem_size();
-        let label = switch.map_or(Pixels::ZERO, |switch| text_width(switch.label, window));
-        let room = self
-            .width
-            .get()
-            .map_or(Room::Full, |width| Room::of(width, driver, label, rem));
+        let room =
+            (self.width.get()).map_or(Room::Full, |width| Room::left_by(width, driver, window));
         // They act on a tab.
         let steps_act = tab.is_some() && connected;
         let nav = |id: &'static str, icon: Lucide, label: &'static str, to: BrowserDestination| {
@@ -211,6 +225,7 @@ impl BrowserSurface {
         } else {
             let url = tab.map_or_default(|tab| tab.url.as_str());
             address(url, line, cx.theme().foreground, cx)
+                .touch_in(Reach::Row, window)
                 .border_color(gpui_kit::transparent_black())
                 .into_any_element()
         };
@@ -220,8 +235,10 @@ impl BrowserSurface {
             .when(driving, |address| address.ml(space::PART))
             .when(switch.is_some(), |address| address.mr(space::PART))
             .child(address);
-        let switch =
-            switch.map(|switch| Self::driver_switch(switch, room, cx).disabled(!connected));
+        let switch = switch.map(|switch| {
+            let button = Self::driver_switch(switch, room, cx);
+            button.disabled(!connected).touch_area()
+        });
         // Nothing in it acts on a browser that isn't there.
         let runs = browser.is_some_and(|browser| {
             matches!(
@@ -307,6 +324,7 @@ impl BrowserSurface {
         };
         let at_rest = (!typing && !url.is_empty()).then(|| {
             address(url, line, host, cx)
+                .touch_in(Reach::Row, window)
                 .absolute()
                 .inset_0()
                 .border_color(theme.input)
@@ -332,7 +350,8 @@ impl BrowserSurface {
                     .aria_label("Address")
                     .disabled(!connected)
                     .with_size(TOOL)
-                    .text_xs(),
+                    .text_xs()
+                    .touch_row(),
             )
             .children(at_rest)
             .into_any_element()
@@ -531,11 +550,11 @@ fn more_menu(items: MenuItems, cx: &Context<'_, BrowserSurface>) -> impl IntoEle
         .accessibility_label("More")
         .tooltip("More")
         .tooltip_placement(Placement::Bottom)
-        .dropdown_menu(move |menu, _, _| {
+        .dropdown_menu(move |menu, window, _| {
             let menu = match items.steps {
                 Some(act) => STEPS.into_iter().fold(menu, |menu, (_, icon, label, to)| {
                     let surface = surface.clone();
-                    menu.item(
+                    menu.row(
                         PopupMenuItem::new(label)
                             .icon(Icon::new(icon))
                             .disabled(!act)
@@ -545,6 +564,7 @@ fn more_menu(items: MenuItems, cx: &Context<'_, BrowserSurface>) -> impl IntoEle
                                     this.while_connected(cx, |this, cx| this.navigate(to, cx));
                                 });
                             }),
+                        window,
                     )
                 }),
                 None => menu,
@@ -552,7 +572,7 @@ fn more_menu(items: MenuItems, cx: &Context<'_, BrowserSurface>) -> impl IntoEle
             let menu = match items.new_tab {
                 Some(act) => {
                     let surface = surface.clone();
-                    menu.item(
+                    menu.row(
                         PopupMenuItem::new("New tab")
                             .icon(Icon::new(Lucide::Plus))
                             .disabled(!act)
@@ -561,13 +581,14 @@ fn more_menu(items: MenuItems, cx: &Context<'_, BrowserSurface>) -> impl IntoEle
                                     this.while_connected(cx, |this, cx| this.open_tab(window, cx));
                                 });
                             }),
+                        window,
                     )
                     .separator()
                 }
                 None => menu,
             };
             let surface = surface.clone();
-            menu.item(
+            menu.row(
                 PopupMenuItem::new("Close browser")
                     .icon(Icon::new(Lucide::X))
                     .on_click(move |_, _, cx| {
@@ -575,6 +596,7 @@ fn more_menu(items: MenuItems, cx: &Context<'_, BrowserSurface>) -> impl IntoEle
                             this.while_connected(cx, BrowserSurface::close_browser);
                         });
                     }),
+                window,
             )
         })
 }

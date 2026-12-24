@@ -15,7 +15,7 @@ use super::*;
 use crate::{machines::Hold, right_panel::BrowserSurface};
 
 /// The session's browser, running `tabs` with the agent on `current`.
-fn running(tabs: &[&str], current: &str) -> SessionBrowser {
+pub(super) fn running(tabs: &[&str], current: &str) -> SessionBrowser {
     let tabs = tabs
         .iter()
         .map(|tab| {
@@ -153,7 +153,7 @@ fn park_pointer(ui: &mut Harness) {
 
 /// Starts a session whose agent opens a page, with the panel shown, and
 /// waits for the page's first frame and the turn's end.
-fn browse(name: &'static str) -> (Harness, SessionKey) {
+pub(super) fn browse(name: &'static str) -> (Harness, SessionKey) {
     let mut ui = Harness::start(name, Script::default());
     new_session_with(&mut ui, "list files");
     ui.wait_until("the approval card", |window, _, _| {
@@ -827,7 +827,7 @@ fn keys(sent: &[BrowserInput]) -> Vec<String> {
 /// Takes the browser over with Take over, waits for the session to say
 /// the person drives, and for the page at the size of the frame's box,
 /// which it returns.
-fn take_over(ui: &mut Harness) -> BrowserViewport {
+pub(super) fn take_over(ui: &mut Harness) -> BrowserViewport {
     ui.click("browser-take-over");
     ui.wait_for_session("the person to drive", |session| {
         session

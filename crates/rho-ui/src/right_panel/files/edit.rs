@@ -7,7 +7,7 @@ use std::{path::Path, sync::Arc};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     diff::{Diff, DiffFile, DiffState},
     h_flex,
     input::{EditorState, Escape, Paste, TabSize},
@@ -23,7 +23,7 @@ use rho_ui_core::text_patch;
 use super::{markdown::Markdown, FilesSurface, MarkdownPreview, OpenFile, Part, Read, Shown};
 use crate::{
     confirm::{Confirmation, Stakes},
-    design::{space, TOOL},
+    design::{space, Button, TOOL},
     folders::NoHost,
     keys,
     live_diff::LiveDiff,

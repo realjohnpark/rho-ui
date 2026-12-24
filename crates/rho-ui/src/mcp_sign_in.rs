@@ -27,7 +27,7 @@ use rho_ui_core::{LoginPrompt, McpReturn};
 
 use crate::{
     auths::{Auths, AuthsEvent, Ended, LoginOf},
-    design::space,
+    design::{space, Touch as _},
     failure,
     machines::MachineId,
     mcp_return::{Device, Lands, ReturnPage},
@@ -142,7 +142,7 @@ impl PageReturn {
             .gap(space::SIBLING)
             .text_sm()
             .child(div().text_color(theme.muted_foreground).child(self.hint()))
-            .child(Input::new(&self.pasted).id("mcp-login-return"))
+            .child(Input::new(&self.pasted).id("mcp-login-return").touch_row())
             .children(self.refused.then(|| {
                 div()
                     .id("mcp-login-refused")

@@ -12,14 +12,14 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _, Toggle, ToggleVariants as _},
+    button::{ButtonVariants as _, Toggle, ToggleVariants as _},
     h_flex,
     list::{List, ListState},
     v_flex, ActiveTheme as _, Disableable as _, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, rems, Anchor, AnyElement, App, ClickEvent, Decorations, Edges, Entity, FocusHandle,
+    div, px, Anchor, AnyElement, App, ClickEvent, Decorations, Edges, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseUpEvent,
     ParentElement as _, Pixels, Rems, Styled, WeakEntity, Window,
 };
@@ -29,7 +29,7 @@ use super::model_list::ModelList;
 use super::runtime_options::{self, OptionsView};
 use super::started::{self, Applies, Shown};
 use super::{choice_menu, Availability, Change, MenuChoice, Picking, SessionSettings};
-use crate::design::{space, CHROME, DISABLED_OPACITY};
+use crate::design::{search_size, space, Button, Reach, Touch as _, CHROME, DISABLED_OPACITY};
 use crate::segmented;
 use crate::view_focus::StartWord;
 use crate::window_fit::{popup_room, Room as Fits};
@@ -252,7 +252,14 @@ pub(super) fn render_panel(
         .child(
             // The one part that gives way to a short window.
             div().h(LIST_HEIGHT).min_h(least).child(
-                List::new(models).search_placeholder("Search models, providers or runtimes"),
+                List::new(models)
+                    .with_size(search_size(window))
+                    .search_placeholder(match Fits::of(window) {
+                        Fits::Sides => "Search models, providers or runtimes",
+                        // The rest is too long for the larger text of a
+                        // finger's box.
+                        Fits::Page => "Search models",
+                    }),
             ),
         )
         .children(band)
@@ -342,7 +349,7 @@ fn own_band(
     let rem = window.rem_size();
     let beside = (space::PART * 2.).to_pixels(rem)
         + fast_mode.map_or(Pixels::default(), |_| {
-            rems(segmented::SQUARE.0 + space::PART.0).to_pixels(rem)
+            segmented::square(window) + space::PART.to_pixels(rem)
         });
     let room = width - beside;
     let fast_toggle = fast_mode.map(|on| {
@@ -370,6 +377,7 @@ fn own_band(
                     this.request(Change::Own(OptionChange::FastMode(*on)), window, cx);
                 });
             })
+            .touch_in(Reach::Area, window)
     });
     let levels = reasoning.map(|(levels, current)| {
         let choices = levels

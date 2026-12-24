@@ -6,9 +6,7 @@ use std::rc::Rc;
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::{
-    button::Button, h_flex, spinner::Spinner, ActiveTheme as _, Icon, Sizable as _,
-};
+use gpui_kit::component::{h_flex, spinner::Spinner, ActiveTheme as _, Icon, Sizable as _};
 use gpui_kit::{
     div, AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
     Styled, Window,
@@ -16,7 +14,7 @@ use gpui_kit::{
 use rho_ui_core::{Entry, Row, Timeline};
 
 use super::{previews, Transcript};
-use crate::design::CONTENT_WIDTH;
+use crate::design::{Button, CONTENT_WIDTH};
 use crate::work::Disclosure;
 
 /// Where the session's older history stands, as the row above the first

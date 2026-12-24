@@ -64,11 +64,8 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    alert::Alert,
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    input::InputEvent,
-    v_flex, ActiveTheme as _, Icon, Sizable as _, WindowExt as _,
+    alert::Alert, button::ButtonVariants as _, h_flex, input::InputEvent, v_flex, ActiveTheme as _,
+    Icon, Sizable as _, WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -83,7 +80,7 @@ use rho_ui_core::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::design::{problem_line, quiet, space, CONTENT_WIDTH};
+use crate::design::{problem_line, quiet, space, Button, Touch as _, Touched, CONTENT_WIDTH};
 use crate::{
     auths::Auths,
     composer::{self, Composer, ComposerMode, ComposerState},
@@ -2031,7 +2028,7 @@ impl DraftView {
 
     /// The question, with its way out under it, or in a phone's short page
     /// smaller and on its line. A strip of a page has no room for either.
-    fn question(headline: String, way_out: Button, window: &Window) -> Option<impl IntoElement> {
+    fn question(headline: String, way_out: Touched<Button>, window: &Window) -> Option<impl IntoElement> {
         let (line, size) = if window_fit::is_short(window) {
             if window_fit::is_strip(window) {
                 return None;
@@ -2060,7 +2057,7 @@ impl DraftView {
     /// project, back to the project window from none, or with no project
     /// at all yet, Add a project…. A lead's draft clears its picks instead
     /// of going to No project.
-    fn way_out(&self, cx: &mut Context<'_, Self>) -> Button {
+    fn way_out(&self, cx: &mut Context<'_, Self>) -> Touched<Button> {
         let muted = cx.theme().muted_foreground;
         let has_projects = self.picker.read(cx).has_projects(cx);
         let picked = !self.added_indices(cx).is_empty();
@@ -2097,5 +2094,6 @@ impl DraftView {
         }
         .custom(quiet(cx))
         .xsmall()
+        .touch_area()
     }
 }

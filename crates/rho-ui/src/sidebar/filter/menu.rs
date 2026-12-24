@@ -7,7 +7,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{Input, InputState},
     list::ListItem,
@@ -25,7 +25,7 @@ use gpui_kit::{
 use std::rc::Rc;
 
 use super::{on_click, Filter, MachineChoice, Offer, Part, ProjectChoice, SidebarView};
-use crate::design::{FIELD, TOOL};
+use crate::design::{Button, Touch as _, FIELD, TOOL};
 use crate::machine_icon::MachineIcon;
 use crate::machines::{Connection, MachineId};
 use crate::session_list::contains_ignore_case;
@@ -118,7 +118,8 @@ pub(super) fn render(
                     Input::new(search)
                         .with_size(FIELD)
                         .prefix(Icon::new(IconName::Search).small().text_color(muted))
-                        .cleanable(true),
+                        .cleanable(true)
+                        .touch_row(),
                 ),
             )
         })
@@ -322,6 +323,7 @@ impl Rows<'_> {
                     )
                     .child(div().flex_shrink_0().child(trailing)),
             )
+            .touch_row()
             .into_any_element()
     }
 }

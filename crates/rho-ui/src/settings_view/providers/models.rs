@@ -8,7 +8,6 @@ use crate::settings_view::Section;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     separator::Separator,
     setting::{SettingField, SettingItem},
@@ -23,7 +22,7 @@ use rho_ui_core::{ModelListKind, ModelListRefresh, ModelRefreshOutcome, ModelRef
 
 use super::super::{SettingsView, CONTROL_REMS};
 use crate::{
-    design::space,
+    design::{space, Button},
     machines::MachineId,
     model_refresh::{sentence, ModelRefresh},
 };

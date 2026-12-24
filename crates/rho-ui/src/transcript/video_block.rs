@@ -5,7 +5,6 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     text::{markdown_ast as mdast, MarkdownNode, MarkdownParseContext, MarkdownPlugin},
     ActiveTheme as _, Icon, Sizable as _,
@@ -16,7 +15,7 @@ use gpui_kit::{
 };
 
 use crate::{
-    design::space,
+    design::{space, Button},
     link_menu::{self, Act},
     path_links::PathLinks,
     web_gaps::Gap,

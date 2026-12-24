@@ -12,7 +12,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::{DialogDescription, DialogEntrance, DialogFooter},
     h_flex,
     scroll::ScrollableElement as _,
@@ -30,7 +30,7 @@ use rho_ui_core::{
 
 use super::SessionView;
 use crate::confirm::opened_on;
-use crate::design::{space, Pill as _};
+use crate::design::{space, Button, Pill as _};
 use crate::words::counted;
 
 /// The dialog's width: the file list's paths read best on a wide line,

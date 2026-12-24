@@ -4,14 +4,14 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _, DropdownButton},
+    button::{ButtonVariants as _, DropdownButton},
     h_flex,
-    menu::PopupMenuItem,
-    v_flex, ActiveTheme as _, Disableable as _, Sizable as _,
+    menu::{PopupMenu, PopupMenuItem},
+    v_flex, ActiveTheme as _, Disableable as _, IconName, Sizable as _,
 };
 use gpui_kit::{
-    div, AnyElement, App, Context, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    SharedString, Styled as _, Window,
+    div, Anchor, AnyElement, App, Context, Hsla, InteractiveElement as _, IntoElement,
+    ParentElement as _, SharedString, Styled as _, Window,
 };
 
 use rho_ui_core::{
@@ -21,8 +21,10 @@ use rho_ui_core::{
 
 use super::{header::full_name, PrState, PullRequestSurface};
 use crate::{
-    design::{space, TOOL},
+    design::{space, Button, TouchMenu as _, TOOL},
+    menus::DropdownMenu as _,
     updates::UpdateRho,
+    window_fit::Room,
 };
 use rho_ui_core::ForgePullRequestAction;
 
@@ -99,6 +101,7 @@ impl PullRequestSurface {
     pub(super) fn actions(
         &self,
         detail: &PullRequestDetail,
+        window: &Window,
         cx: &Context<'_, Self>,
     ) -> Option<AnyElement> {
         let machine = &self.at().machine;
@@ -143,7 +146,11 @@ impl PullRequestSurface {
             (PullRequestState::Open, _) if merge || draft => h_flex()
                 .flex_wrap()
                 .gap(space::SIBLING)
-                .children(merge.then(|| merge_button(detail, running, cx)).flatten())
+                .children(
+                    merge
+                        .then(|| merge_button(detail, running, window, cx))
+                        .flatten(),
+                )
                 .children(draft.then(|| {
                     Button::new("pull-request-draft")
                         .with_size(TOOL)
@@ -214,6 +221,7 @@ fn failed(action: &ForgePullRequestAction, id: &PullRequestId) -> String {
 fn merge_button(
     detail: &PullRequestDetail,
     running: Option<&ForgePullRequestAction>,
+    window: &Window,
     cx: &Context<'_, PullRequestSurface>,
 ) -> Option<AnyElement> {
     let merging = match running {
@@ -241,23 +249,43 @@ fn merge_button(
     }
     let view = cx.weak_entity();
     let others = others.to_vec();
-    let menu = DropdownButton::new("pull-request-merge-ways")
-        .with_size(TOOL)
-        .primary()
-        .button(button)
-        .menu_accessibility_label("Other ways to merge")
-        .disabled(disabled)
-        .dropdown_menu(move |mut menu, _, _| {
-            for &(method, words) in &others {
-                let view = view.clone();
-                menu = menu.item(PopupMenuItem::new(words.label).on_click(move |_, _, cx| {
-                    let _ = view.update(cx, |this, cx| this.confirm_merge(method, cx));
-                }));
-            }
-            menu
-        });
-    Some(menu.into_any_element())
+    let ways = move |menu: PopupMenu, window: &mut Window, _: &mut Context<'_, PopupMenu>| {
+        others.iter().fold(menu, |menu, &(method, words)| {
+            let view = view.clone();
+            let way = PopupMenuItem::new(words.label).on_click(move |_, _, cx| {
+                let _ = view.update(cx, |this, cx| this.confirm_merge(method, cx));
+            });
+            menu.row(way, window)
+        })
+    };
+    Some(match Room::of(window) {
+        Room::Sides => DropdownButton::new("pull-request-merge-ways")
+            .with_size(TOOL)
+            .primary()
+            .button(button.into_kit(window))
+            .menu_accessibility_label(OTHER_WAYS)
+            .disabled(disabled)
+            .dropdown_menu(ways)
+            .into_any_element(),
+        // Kit's split button sizes its caret itself, too small for a finger.
+        Room::Page => h_flex()
+            .gap_px()
+            .child(button)
+            .child(
+                Button::new("pull-request-merge-ways")
+                    .with_size(TOOL)
+                    .primary()
+                    .icon(IconName::ChevronDown)
+                    .accessibility_label(OTHER_WAYS)
+                    .disabled(disabled)
+                    .dropdown_menu_with_anchor(Anchor::TopRight, ways),
+            )
+            .into_any_element(),
+    })
 }
+
+/// What the menu beside Merge is called.
+const OTHER_WAYS: &str = "Other ways to merge";
 
 /// What a merge method is called: its button's label, and what its
 /// confirmation asks to do.

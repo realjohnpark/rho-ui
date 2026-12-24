@@ -89,7 +89,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia},
     h_flex,
     input::{Copy, InputEvent, MovePageDown, MovePageUp, Search, TextareaState},
@@ -133,7 +133,7 @@ use crate::{
         Opens, OpensOutput, Sources, StopHandler,
     },
     composer::{self, Composer, ComposerMode, ComposerState, McpLink},
-    design::{space, CONTENT_WIDTH, TOOL},
+    design::{space, Button, CONTENT_WIDTH, TOOL},
     failure,
     held_menu::HeldMenu,
     input_card::{InputCard, InputCardEvent, Queue, CARD_MAX_SHARE},
@@ -3225,7 +3225,7 @@ impl SessionView {
         self.link_menu.update(cx, |menu, cx| {
             menu.show(
                 at,
-                |menu, _, _| link_menu::fill(menu, entries, &on_pick),
+                |menu, window, _| link_menu::fill(menu, entries, &on_pick, window),
                 window,
                 cx,
             );
@@ -3253,11 +3253,12 @@ impl SessionView {
         folder: &Path,
         path: &str,
         menu: PopupMenu,
+        window: &Window,
         cx: &Context<'_, Self>,
     ) -> PopupMenu {
         let file = self.transcript.links().read(cx).file_in(folder, path);
         let (entries, on_pick) = self.link_entries(&MenuLink::File(file), cx);
-        link_menu::fill(menu, entries, &on_pick)
+        link_menu::fill(menu, entries, &on_pick, window)
     }
 
     /// Does what a link's click, or its menu, picked.
@@ -3277,7 +3278,7 @@ impl SessionView {
                     Notification::warning(says).id1::<Pick>(("elsewhere", cx.entity_id()));
                 if panel {
                     let view = cx.entity().downgrade();
-                    notice = notice.action(move |_, _, cx| {
+                    notice = notice.action(move |_, window, cx| {
                         let (view, url) = (view.clone(), url.clone());
                         let open = cx.listener(move |notice, _: &ClickEvent, window, cx| {
                             let pick = Pick::Panel(PanelRequest::Page(url.clone()));
@@ -3294,6 +3295,7 @@ impl SessionView {
                             .outline()
                             .label("Open in Browser panel")
                             .on_click(open)
+                            .into_kit(window)
                     });
                 }
                 window.push_notification(notice, cx);

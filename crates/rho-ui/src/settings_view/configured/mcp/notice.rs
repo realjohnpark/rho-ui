@@ -7,11 +7,8 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    setting::SettingItem,
-    spinner::Spinner,
-    ActiveTheme as _, Disableable as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, setting::SettingItem, spinner::Spinner, ActiveTheme as _,
+    Disableable as _, Icon, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -22,7 +19,7 @@ use gpui_kit::{
 use super::McpPage;
 use crate::{
     configured::{Configured, McpChange, McpNotice, Outcome},
-    design::space,
+    design::{space, Button},
     machines::MachineId,
     mcp_status::{McpStatus, RELOAD_WAITS},
 };

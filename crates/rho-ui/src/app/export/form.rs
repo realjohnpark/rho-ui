@@ -1,10 +1,11 @@
-use crate::{design::space, keys::in_page, segmented};
+use crate::{
+    design::{space, Button, Touch as _},
+    keys::in_page,
+    segmented,
+};
 use gpui_kit::component::{
-    alert::Alert,
-    button::{Button, ButtonVariants as _},
-    checkbox::Checkbox,
-    dialog::DialogFooter,
-    h_flex, v_flex, WindowExt as _,
+    alert::Alert, button::ButtonVariants as _, checkbox::Checkbox, dialog::DialogFooter, h_flex,
+    v_flex, WindowExt as _,
 };
 use gpui_kit::{base::TestSupportExt as _, InteractiveElement as _};
 use gpui_kit::{
@@ -99,6 +100,7 @@ impl Render for Export {
                     *field(&mut include) = *checked;
                     form.edit(cx, |f| f.preset = Custom(include));
                 }))
+                .touch_line()
         };
         let checks = [
             check("Images", |i| &mut i.images),

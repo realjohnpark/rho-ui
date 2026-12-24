@@ -13,7 +13,7 @@ use gpui_kit::{
     div,
     prelude::*,
     rems, AnyElement, App, ClickEvent, DispatchPhase, Div, DragMoveEvent, ElementId, EntityId,
-    HitboxBehavior, MouseButton, PinchEvent, ScrollEvent, SharedString, Stateful,
+    HitboxBehavior, MouseButton, PinchEvent, Rems, ScrollEvent, SharedString, Stateful,
     TestSupportExt as _, Window,
 };
 
@@ -49,13 +49,24 @@ pub(super) fn on_canvas(world: Div, canvas: Canvas, view: View) -> AnyElement {
 impl<Id: Clone + Eq + Hash + Into<ElementId> + 'static> Scene<Id> {
     /// A canvas's zoom controls, in its bottom-right corner: zoom out, the
     /// zoom (a press goes to 100%), zoom in, and fit. They take their own
-    /// presses, rather than the items under them.
-    pub(super) fn controls(&self, zoom: f32, tools: Vec<AnyElement>) -> impl IntoElement {
+    /// presses, rather than the items under them. Each is `least` big.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "`crate::design::Button` is rho-ui's; `least` is a finger's size there"
+    )]
+    pub(super) fn controls(
+        &self,
+        zoom: f32,
+        least: Rems,
+        tools: Vec<AnyElement>,
+    ) -> impl IntoElement {
         let theme = self.theme;
         let button = |id: &'static str, icon: IconName, label: &'static str| {
             Button::new(id)
                 .ghost()
                 .small()
+                .min_h(least)
+                .min_w(least)
                 .icon(icon)
                 .tooltip(label)
                 .accessibility_label(label)
@@ -90,6 +101,8 @@ impl<Id: Clone + Eq + Hash + Into<ElementId> + 'static> Scene<Id> {
                 Button::new("graph-zoom")
                     .ghost()
                     .small()
+                    .min_h(least)
+                    .min_w(least)
                     .label(percent.clone())
                     .tooltip("Actual size")
                     .accessibility_label(format!("{percent}, actual size"))

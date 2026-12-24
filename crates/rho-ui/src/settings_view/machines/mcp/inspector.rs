@@ -6,9 +6,7 @@ use std::path::PathBuf;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
-    h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -28,7 +26,7 @@ use super::super::{list, Inspected, SettingsView, HIDE_ROOM};
 use super::{ago, client_name, client_of, reach, seen, status_dot, tag_line, McpFields};
 use crate::words::listed;
 use crate::{
-    design::space,
+    design::{space, Button, Clipboard},
     machines::{MachineId, THIS_MACHINE_TAG},
     status_mark::StatusMark,
     time,

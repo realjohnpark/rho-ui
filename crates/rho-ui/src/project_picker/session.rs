@@ -20,7 +20,7 @@ use std::collections::HashMap;
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::DialogEntrance,
     h_flex,
     kbd::Kbd,
@@ -43,10 +43,11 @@ use super::{
 };
 use rho_ui_core::Checkout;
 
+use crate::confirm::{open_dialog, to_the_edges, Corner};
 use crate::{
     badge::Badge,
     cloning::Source,
-    design::{quiet, space, TOOL},
+    design::{quiet, search_size, space, touch_size, Button, TouchMenu as _, TOOL},
     folders::Typed,
     held_menu::HeldMenuExt as _,
     keys,
@@ -120,7 +121,7 @@ impl ProjectPicker {
         self.window_open = true;
         let picker = cx.entity();
         let first = Cell::new(true);
-        crate::confirm::open_dialog(window, cx, move |dialog, window, cx| {
+        open_dialog(window, cx, move |dialog, window, cx| {
             if first.replace(false) {
                 picker.update(cx, |picker, cx| {
                     if keys::raises_keyboard(window, cx) {
@@ -134,17 +135,19 @@ impl ProjectPicker {
             let (content, closed) = (picker.clone(), picker.downgrade());
             // Kit's search field draws its spinner, or with text its own
             // ×, where the window's × sits: one at a time.
-            let quiet = picker.read(cx).quiet_search(cx);
+            let corner = if picker.read(cx).quiet_search(cx) {
+                Corner::Close
+            } else {
+                Corner::Empty
+            };
             let dialog = dialog
                 .entrance(DialogEntrance::Fade)
                 .w(window.rem_size() * WINDOW_REMS)
-                .p_0()
-                .close_button(quiet)
                 // Escape, or a click outside.
                 .on_close(move |_, _, cx| {
                     let _ = closed.update(cx, ProjectPicker::dismissed);
                 });
-            crate::confirm::holding(dialog, move || content.clone())
+            to_the_edges(dialog, corner, window, move || content.clone())
         });
     }
 
@@ -214,7 +217,8 @@ impl ProjectPicker {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let rem = window.rem_size();
+        let search = touch_size(rems(SEARCH_REMS), window);
+        let row = touch_size(rems(LINE_ROW_REMS), window);
         let lead = self.list.read(cx).delegate().lead().is_some();
         let rows = self.list.read(cx).delegate().rows.len();
         let rows = f32::from(u8::try_from(rows).unwrap_or(u8::MAX).clamp(1, WINDOW_ROWS));
@@ -237,11 +241,12 @@ impl ProjectPicker {
                 // its rows whole.
                 div().p_1().child(
                     v_flex()
-                        .h(rem * (SEARCH_REMS + rows * LINE_ROW_REMS) + SEARCH_BORDER)
-                        .min_h(rem * (SEARCH_REMS + LINE_ROW_REMS) + SEARCH_BORDER)
+                        .h(search + row * rows + SEARCH_BORDER)
+                        .min_h(search + row + SEARCH_BORDER)
                         .flex_shrink(1.)
                         .child(
                             List::new(&self.list)
+                                .with_size(search_size(window))
                                 .search_placeholder("Search projects or type a path"),
                         ),
                 ),
@@ -426,7 +431,7 @@ impl ProjectPicker {
             .label(label)
             .accessibility_label("Checkout")
             .dropdown_caret(true)
-            .dropdown_menu_with_anchor(Anchor::TopLeft, move |menu, _, _| {
+            .dropdown_menu_with_anchor(Anchor::TopLeft, move |menu, window, _| {
                 [
                     (Checkout::Local, "Local"),
                     (Checkout::NewWorktree, "New worktree"),
@@ -434,12 +439,13 @@ impl ProjectPicker {
                 .into_iter()
                 .fold(menu, |menu, (checkout, name)| {
                     let view = view.clone();
-                    menu.item(
+                    menu.row(
                         PopupMenuItem::new(name)
                             .checked(checkout == current)
                             .on_click(move |_, _, cx| {
                                 let _ = view.update(cx, |_, cx| Self::set_checkout(checkout, cx));
                             }),
+                        window,
                     )
                 })
             });
@@ -492,8 +498,8 @@ impl ProjectPicker {
             let view = cx.entity().downgrade();
             button
                 .dropdown_caret(true)
-                .dropdown_menu_with_anchor(Anchor::TopLeft, move |menu, _, _| {
-                    machine_menu(menu, &choices, &current, &view)
+                .dropdown_menu_with_anchor(Anchor::TopLeft, move |menu, window, _| {
+                    machine_menu(menu, &choices, &current, &view, window)
                 })
                 .into_any_element()
         } else {
@@ -749,13 +755,13 @@ impl ProjectList {
                             .children(tag)
                             .child(div().w(rems(AGE_REMS)).flex().justify_end().child(trailing)),
                     )
-                    .held_menu(&self.menu, move |menu, _, cx| {
-                        let menu = with_remove(menu, &projects, &root, cx);
+                    .held_menu(&self.menu, move |menu, window, cx| {
+                        let menu = with_remove(menu, &projects, &root, window, cx);
                         let Some((source, here)) = clone.clone() else {
                             return menu;
                         };
                         let picker = picker.clone();
-                        menu.item(
+                        menu.row(
                             PopupMenuItem::new(format!("Clone to {here}"))
                                 .icon(Icon::new(gpui_kit::assets::IconName::Download))
                                 .on_click(move |_, window, cx| {
@@ -763,6 +769,7 @@ impl ProjectList {
                                         picker.clone_repo(source.clone(), window, cx);
                                     });
                                 }),
+                            window,
                         )
                     }),
             )

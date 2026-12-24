@@ -6,8 +6,7 @@
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex, v_flex, ActiveTheme as _, Sizable as _,
+    button::ButtonVariants as _, h_flex, v_flex, ActiveTheme as _, Sizable as _,
 };
 use gpui_kit::{
     div, uniform_list, AnyElement, App, Entity, FocusHandle, FontWeight, IntoElement as _,
@@ -21,7 +20,7 @@ use rho_ui_core::{
 use super::{folder, key, own};
 use crate::{
     configured::{Answer, Configured, OwnSkill, SkillKey, Unsaved},
-    design::space,
+    design::{space, touch_size, Button},
     machines::MachineId,
     settings_view::{
         configured::Spot,
@@ -259,6 +258,7 @@ impl SkillForm {
     fn list(&self, folder: PathBuf, files: Rc<[SkillFile]>, window: &Window) -> AnyElement {
         let (machine, configured) = (self.machine.clone(), self.configured.clone());
         let shown = files.len().min(FILES_SHOWN);
+        let row = touch_size(FILE_ROW, window);
         // A linked skill's folder may be a large one, so only the files in
         // sight are drawn. Kit's own list takes a height for each.
         uniform_list("skill-files", files.len(), move |range, _, cx| {
@@ -282,7 +282,7 @@ impl SkillForm {
                         .child(div().min_w_0().truncate().child(path))
                         .on_click(move |_, window, cx| open(window, cx));
                     h_flex()
-                        .h(FILE_ROW)
+                        .h(row)
                         .w_full()
                         .gap(space::GROUP)
                         .justify_between()
@@ -297,7 +297,7 @@ impl SkillForm {
                 })
                 .collect()
         })
-        .h(FILE_ROW.to_pixels(window.rem_size()) * shown)
+        .h(row * shown)
         .w_full()
         .into_any_element()
     }

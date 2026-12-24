@@ -2,6 +2,7 @@ use gpui_kit::StatefulInteractiveElement as _;
 use std::cell::{Cell, RefCell};
 
 use super::*;
+use crate::design::Touch as _;
 use crate::updates::UpdateRho;
 use gpui_kit::component::input::Input;
 
@@ -479,7 +480,8 @@ impl Form {
             let editor = Input::new(&input)
                 .id("cp-input")
                 .with_size(o.size())
-                .when(masked, Input::mask_toggle);
+                .when(masked, Input::mask_toggle)
+                .touch_row();
             reverting(&input, move |_| opened_on.clone(), editor)
         });
         let item = SettingItem::new(title, field)

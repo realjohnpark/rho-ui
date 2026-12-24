@@ -18,11 +18,8 @@ use std::time::Duration;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
-    h_flex,
-    spinner::Spinner,
-    v_flex, ActiveTheme as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, spinner::Spinner, v_flex, ActiveTheme as _, Icon,
+    Sizable as _,
 };
 use gpui_kit::{
     div, AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Rems,
@@ -35,6 +32,7 @@ use super::super::rows::section;
 use super::super::{is_bridge, list, Inspected, SettingsView};
 use super::{problem_line, qr, Doing, Problem};
 use crate::confirm::{Confirmation, Stakes};
+use crate::design::{Button, Clipboard};
 use crate::machines::MachineId;
 use crate::web_gaps::Gap;
 

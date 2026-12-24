@@ -24,6 +24,7 @@ use gpui_kit::{
 use super::{OpenLink, ShellExited, TerminalPane, TerminalView};
 use crate::{
     confirm::{Confirmation, Stakes},
+    design::TouchMenu as _,
     machines::Place,
     right_panel::TerminalShortcut,
     words::listed,
@@ -442,7 +443,13 @@ impl TerminalTab {
 
     /// Pane `id`'s menu: copy and paste, and what [`PaneCommand`]s do, with
     /// the keys bound to the same commands.
-    fn pane_menu(menu: PopupMenu, tab: &WeakEntity<Self>, id: PaneId, cx: &App) -> PopupMenu {
+    fn pane_menu(
+        menu: PopupMenu,
+        tab: &WeakEntity<Self>,
+        id: PaneId,
+        window: &Window,
+        cx: &App,
+    ) -> PopupMenu {
         let terminal = tab.upgrade().and_then(|tab| tab.read(cx).terminal(id, cx));
         let selected = terminal
             .as_ref()
@@ -462,7 +469,7 @@ impl TerminalTab {
                 })
         };
         let copy = terminal.clone();
-        menu.item(
+        menu.row(
             PopupMenuItem::new("Copy")
                 .icon(IconName::Copy)
                 .disabled(!selected)
@@ -471,8 +478,9 @@ impl TerminalTab {
                         view.update(cx, |view, cx| view.copy(cx));
                     }
                 }),
+            window,
         )
-        .item(
+        .row(
             PopupMenuItem::new("Paste")
                 .icon(Icon::new(Lucide::ClipboardPaste))
                 .disabled(read_only)
@@ -484,24 +492,30 @@ impl TerminalTab {
                         });
                     }
                 }),
+            window,
         )
         .separator()
-        .item(command(
-            "Split right",
-            Icon::new(Lucide::Columns2),
-            PaneCommand::Split(Axis::Horizontal),
-        ))
-        .item(command(
-            "Split down",
-            Icon::new(Lucide::Rows2),
-            PaneCommand::Split(Axis::Vertical),
-        ))
+        .row(
+            command(
+                "Split right",
+                Icon::new(Lucide::Columns2),
+                PaneCommand::Split(Axis::Horizontal),
+            ),
+            window,
+        )
+        .row(
+            command(
+                "Split down",
+                Icon::new(Lucide::Rows2),
+                PaneCommand::Split(Axis::Vertical),
+            ),
+            window,
+        )
         .separator()
-        .item(command(
-            "Close",
-            Icon::new(IconName::Close),
-            PaneCommand::Close,
-        ))
+        .row(
+            command("Close", Icon::new(IconName::Close), PaneCommand::Close),
+            window,
+        )
     }
 
     fn render_layout(&self, layout: &Layout, cx: &Context<'_, Self>) -> AnyElement {
@@ -557,7 +571,7 @@ impl TerminalTab {
             .child(pane.view.clone())
             .capture_any_mouse_down(cx.listener(move |this, _, _, cx| this.select(id, cx)))
             .context_menu(move |menu, window, cx| {
-                Self::pane_menu(crate::menus::fit(menu, window), &tab, id, cx)
+                Self::pane_menu(crate::menus::fit(menu, window), &tab, id, window, cx)
             })
             .into_any_element()
     }

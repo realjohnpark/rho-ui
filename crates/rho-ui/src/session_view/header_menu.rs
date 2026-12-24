@@ -5,7 +5,7 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     menu::{PopupMenu, PopupMenuItem},
     Icon, IconName, Sizable as _,
 };
@@ -19,7 +19,7 @@ use rho_ui_core::{BackgroundStatus, Kind};
 use super::{listed_background, SessionEvent, SessionView};
 use crate::{
     added_dirs::AddedDirs,
-    design::CHROME,
+    design::{Button, TouchMenu as _, CHROME},
     menus::DropdownMenu as _,
     right_panel::{PanelRequest, Surface},
 };
@@ -41,16 +41,17 @@ impl SessionView {
             .icon(IconName::Ellipsis)
             .accessibility_label("More");
         let button = button.tooltip("More");
-        let button = button.dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, cx| {
-            let menu = menu_items(menu, &view, &surfaces, dirs.clone());
-            let menu = crate::app::export::menu_item(menu, &view, cx);
+        let button = button.dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, cx| {
+            let menu = menu_items(menu, &view, &surfaces, dirs.clone(), window);
+            let menu = crate::app::export::menu_item(menu, &view, window, cx);
             let view = view.clone();
-            menu.item(
+            menu.row(
                 PopupMenuItem::new("Share session…")
                     .icon(Icon::new(Lucide::Share2))
                     .on_click(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
                         let _ = view.update(cx, |this, cx| this.open_share(window, cx));
                     }),
+                window,
             )
         });
         div()
@@ -109,25 +110,28 @@ fn menu_items(
     view: &WeakEntity<SessionView>,
     surfaces: &[(Surface, SharedString)],
     dirs: Option<(String, WeakEntity<AddedDirs>)>,
+    window: &Window,
 ) -> PopupMenu {
     for (surface, label) in surfaces {
         let (surface, view) = (*surface, view.clone());
-        menu = menu.item(
+        menu = menu.row(
             PopupMenuItem::new(label.clone())
                 .icon(Icon::new(surface.icon()))
                 .on_click(move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
                     let request = PanelRequest::Surface(surface);
                     let _ = view.update(cx, |_, cx| cx.emit(SessionEvent::Panel(request)));
                 }),
+            window,
         );
     }
     if let Some((label, dirs)) = dirs {
-        menu = menu.separator().item(
+        menu = menu.separator().row(
             PopupMenuItem::new(label)
                 .icon(Icon::new(Lucide::FolderPlus))
                 .on_click(move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
                     let _ = dirs.update(cx, AddedDirs::show);
                 }),
+            window,
         );
     }
     menu

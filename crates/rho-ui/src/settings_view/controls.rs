@@ -1,16 +1,16 @@
 //! The controls of a row that is a file, on the Prompts and Skills pages: how
 //! it stands, the button that opens its dialog, and, for one the user can
-//! delete, its menu with Delete….
+//! delete, its menu with Delete…. And a switch's, on any page ([`switch`]).
 
 use std::rc::Rc;
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     menu::PopupMenuItem,
-    setting::RenderOptions,
+    setting::{RenderOptions, SettingField},
     spinner::Spinner,
     ActiveTheme as _, Sizable as _,
 };
@@ -20,7 +20,27 @@ use gpui_kit::{
 };
 
 use super::{status_mark, Mark, CONTROL_REMS};
-use crate::{design::space, menus::DropdownMenu as _, window_fit::Room};
+use crate::{
+    design::{space, Button, Switch, TouchMenu as _},
+    menus::DropdownMenu as _,
+    window_fit::Room,
+};
+
+/// The switch of a row named `title`: Kit's own setting takes a finger only
+/// on its track.
+pub(super) fn switch(
+    title: &'static str,
+    value: fn(&App) -> bool,
+    set: fn(bool, &mut App),
+) -> SettingField<SharedString> {
+    SettingField::render(move |options, _, cx| {
+        Switch::new(title)
+            .accessibility_label(title)
+            .checked(value(cx))
+            .with_size(options.size())
+            .on_click(move |on: &bool, _, cx| set(*on, cx))
+    })
+}
 
 /// Opens a dialog.
 pub(super) type Open = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -104,11 +124,12 @@ impl Controls {
             .icon(Lucide::Ellipsis)
             .accessibility_label(format!("{} actions", self.name))
             .tooltip("More actions")
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
                 let deletion = Rc::clone(&deletion);
-                menu.item(
+                menu.row(
                     PopupMenuItem::new("Delete…")
                         .on_click(move |_, window, cx| deletion(window, cx)),
+                    window,
                 )
             });
         Some(menu)

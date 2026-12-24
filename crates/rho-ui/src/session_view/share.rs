@@ -4,7 +4,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::{SelectableText, TestSupportExt as _};
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     checkbox::Checkbox,
     dialog::DialogEntrance,
     h_flex,
@@ -25,7 +25,11 @@ use rho_ui_core::{
 };
 
 use super::{Link, SessionView};
-use crate::{design::space, keys::in_page, store::StateDb};
+use crate::{
+    design::{space, Button, Touch as _},
+    keys::in_page,
+    store::StateDb,
+};
 
 mod pack;
 
@@ -345,7 +349,8 @@ impl Form {
             .child(
                 Input::new(&self.origin)
                     .id("share-origin")
-                    .aria_label("HTTPS origin"),
+                    .aria_label("HTTPS origin")
+                    .touch_row(),
             )
             .child(div().text_color(cx.theme().muted_foreground).child(hint));
         let permission = Checkbox::new("share-prompt")
@@ -358,7 +363,8 @@ impl Form {
                     Access::View
                 };
                 cx.notify();
-            }));
+            }))
+            .touch_line();
         v_flex()
             .gap(space::GROUP)
             .child(origin)

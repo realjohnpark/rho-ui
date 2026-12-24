@@ -9,7 +9,7 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     description_list::DescriptionList,
     h_flex,
     menu::{PopupMenu, PopupMenuItem},
@@ -33,7 +33,7 @@ use crate::confirm::{Confirmation, Stakes};
 use crate::previews::Previews;
 use crate::{
     configured::{AgentChange, ChangeState, Configured, Outcome},
-    design::space,
+    design::{space, Button, Touch as _, TouchMenu as _},
     menus::DropdownMenu as _,
     settings_view::{
         configured::Shown, detailed::DetailedRow, model_picker::ModelSelect, narrow::menu_width,
@@ -246,12 +246,13 @@ impl Controls {
             }
             AgentAccess::Editable => {
                 let (row, deletion) = (self.row.clone(), self.deletion.clone());
-                let menu = self.menu(options, move |menu| {
+                let menu = self.menu(options, move |menu, window| {
                     let (row, deletion) = (row.clone(), deletion.clone());
-                    menu.item(
+                    menu.row(
                         PopupMenuItem::new("Delete…").on_click(move |_, window, cx| {
                             confirm_deletion(&row, &deletion, window, cx);
                         }),
+                        window,
                     )
                 });
                 controls
@@ -274,6 +275,7 @@ impl Controls {
                 .placeholder("Not set")
                 .disabled(self.busy.is_some())
                 .menu_width(menu_width(20., window))
+                .touch_row()
                 .into_any_element(),
             None => div()
                 .id(id)
@@ -301,7 +303,7 @@ impl Controls {
     fn menu(
         &self,
         options: &RenderOptions,
-        items: impl Fn(PopupMenu) -> PopupMenu + 'static,
+        items: impl Fn(PopupMenu, &Window) -> PopupMenu + 'static,
     ) -> impl IntoElement {
         Button::new(self.row.id("menu"))
             .ghost()
@@ -310,7 +312,7 @@ impl Controls {
             .accessibility_label(format!("{} actions", self.row.agent.key.id))
             .tooltip("More actions")
             .disabled(self.busy.is_some())
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| items(menu))
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| items(menu, window))
     }
 }
 

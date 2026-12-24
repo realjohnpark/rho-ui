@@ -43,10 +43,13 @@ impl TabLinks {
         folder: &Path,
         path: &str,
         menu: PopupMenu,
+        window: &Window,
         cx: &mut Context<'_, PopupMenu>,
     ) -> PopupMenu {
         match self.view(cx) {
-            Some(view) => view.update(cx, |view, cx| view.file_menu(folder, path, menu, cx)),
+            Some(view) => view.update(cx, |view, cx| {
+                view.file_menu(folder, path, menu, window, cx)
+            }),
             None => menu,
         }
     }

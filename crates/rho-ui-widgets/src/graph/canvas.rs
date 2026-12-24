@@ -22,9 +22,9 @@ pub(crate) const LEAST_ZOOM: f32 = 0.35;
 pub const MOST_ZOOM: f32 = 2.;
 
 /// The room along a canvas's foot that a fit keeps clear for its zoom
-/// controls, 40 pixels: the controls are 30 tall (a small Kit button, 24,
-/// and the bar's padding and border) and stand 8 above the foot.
-const CONTROLS_ROOM: Rems = rems(2.5);
+/// controls, more than their buttons' height, 16 pixels: the bar's padding
+/// and border are 6, and it stands 8 above the foot.
+const CONTROLS_ROOM: Rems = rems(1.);
 
 /// The least a reveal pans: a pixel at the default text size, less than
 /// which is rounding, not an item out of sight.
@@ -93,19 +93,31 @@ pub struct Canvas {
     pub world: Size<Rems>,
     /// The graph's own size, which its owner gives it.
     pub view: Size<Rems>,
+    /// The least side of each of its zoom controls: [`Canvas::CONTROL`],
+    /// or more for a finger.
+    pub control: Rems,
 }
 
 impl Canvas {
-    /// What a view `view` big leaves the world above the zoom controls: a
-    /// world this big shows whole at 100%.
-    pub fn room(view: Size<Rems>) -> Size<Rems> {
-        size(view.width, rems((view.height - CONTROLS_ROOM).0.max(0.)))
+    /// The side of a small Kit button, 24 pixels.
+    pub const CONTROL: Rems = rems(1.5);
+
+    /// What a view `view` big leaves the world above zoom controls
+    /// `control` big: a world this big shows whole at 100%.
+    pub fn room(view: Size<Rems>, control: Rems) -> Size<Rems> {
+        let foot = control + CONTROLS_ROOM;
+        size(view.width, rems((view.height - foot).0.max(0.)))
+    }
+
+    /// Its own [`Self::room`].
+    pub fn clear(self) -> Size<Rems> {
+        Self::room(self.view, self.control)
     }
 
     /// The middle of the room above the controls, in rems from the view's
     /// top-left corner, which the zoom buttons and keys zoom about.
     pub(super) fn middle(self) -> Point<f32> {
-        let room = Self::room(self.view);
+        let room = self.clear();
         point(room.width.0 / 2., room.height.0 / 2.)
     }
 }
@@ -156,7 +168,7 @@ impl View {
     /// The view that fits `canvas`'s world in its room above the controls,
     /// at most at 100% and at least at [`LEAST_ZOOM`], centred there.
     pub(super) fn fit(canvas: Canvas) -> Self {
-        let (world, room) = (canvas.world, Canvas::room(canvas.view));
+        let (world, room) = (canvas.world, canvas.clear());
         let across = room.width.0 / world.width.0.max(f32::EPSILON);
         let down = room.height.0 / world.height.0.max(f32::EPSILON);
         let zoom = across.min(down).clamp(LEAST_ZOOM, 1.);
@@ -205,7 +217,7 @@ impl View {
     #[must_use]
     pub(super) fn revealing(self, center: Point<f32>, half: Size<Rems>, canvas: Canvas) -> Self {
         let at = self.shown(center);
-        let room = Canvas::room(canvas.view);
+        let room = canvas.clear();
         let half = point(half.width.0 * self.zoom, half.height.0 * self.zoom);
         // How far the box sticks out past an edge of the room: the view
         // moves the other way by as much, unless by less than a pixel.
@@ -248,6 +260,7 @@ mod tests {
             origin: point(0., 0.),
             world: size(rems(world.0), rems(world.1)),
             view: size(rems(view.0), rems(view.1)),
+            control: Canvas::CONTROL,
         }
     }
 
@@ -263,7 +276,7 @@ mod tests {
         let view = (40., 30.);
         let small = View::fit(canvas((20., 10.), view));
         assert!(close(small.zoom(), 1.));
-        let room = 30. - CONTROLS_ROOM.0;
+        let room = 30. - (Canvas::CONTROL + CONTROLS_ROOM).0;
         assert!(close(small.pan.x, 10.) && close(small.pan.y, (room - 10.) / 2.));
 
         let wide = View::fit(canvas((80., 10.), view));
@@ -313,7 +326,7 @@ mod tests {
         let on = canvas((100., 100.), (40., 30.));
         let view = View::fit(on).zoomed_to(1., point(0., 0.));
         let half = size(rems(2.), rems(1.));
-        let room = Canvas::room(on.view);
+        let room = on.clear();
 
         let shown = view
             .revealing(point(90., 50.), half, on)

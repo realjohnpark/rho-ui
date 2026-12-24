@@ -12,9 +12,8 @@ use gpui_kit::base::{
     ObservedElement, ScrollBounce,
 };
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    scroll::ScrollableElement as _,
-    ActiveTheme as _, Disableable as _, IconName, StyledExt as _,
+    button::ButtonVariants as _, scroll::ScrollableElement as _, ActiveTheme as _,
+    Disableable as _, IconName, StyledExt as _,
 };
 use gpui_kit::{
     actions, div, AnyElement, App, Div, ElementId, EntityId, FocusHandle, InteractiveElement as _,
@@ -22,7 +21,10 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use crate::{design::floating_button, keys::mac_keys};
+use crate::{
+    design::{floating_button, Button},
+    keys::mac_keys,
+};
 
 actions!(
     pull_request,

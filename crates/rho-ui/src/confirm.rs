@@ -14,12 +14,12 @@ use std::{
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    dialog::{Dialog, DialogDescription, DialogEntrance, DialogFooter, DialogId},
+    button::ButtonVariants as _,
+    dialog::{Dialog, DialogClose, DialogDescription, DialogEntrance, DialogFooter, DialogId},
     h_flex,
     scroll::ScrollableElement as _,
-    v_flex, window_paddings, ActiveTheme as _, FocusableExt as _, Icon, ThemeStyled as _,
-    WindowExt as _,
+    v_flex, window_paddings, ActiveTheme as _, FocusableExt as _, Icon, Sizable as _,
+    ThemeStyled as _, WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -28,7 +28,12 @@ use gpui_kit::{
     Window,
 };
 
-use crate::{design::space, keys, view_focus::leave_field, window_fit};
+use crate::{
+    design::{space, Button, Touch as _, TOOL},
+    keys,
+    view_focus::leave_field,
+    window_fit::{self, Room},
+};
 
 /// A dialog with a list, 544 px at 100%: room for "Keeps branch
 /// rho/rho-ui-4c1be07a, with 4 commits found nowhere else" on a line.
@@ -71,6 +76,49 @@ pub(crate) fn open_dialog(
     id
 }
 
+/// Whether a dialog shows the × that closes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Corner {
+    Close,
+    Empty,
+}
+
+/// Has `dialog` hold what `draw` draws, out to its edges and with its × over
+/// it. It gives way to a short window itself, as a palette's list does.
+/// Anything else is the dialog's child: Kit scrolls those, and cuts this off.
+///
+/// Kit fixes the size of a dialog's × (gpui-component 1.1.0's
+/// `dialog/dialog.rs`), so on a phone's page this draws one a finger hits.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the one place that sets a dialog's content"
+)]
+pub(crate) fn to_the_edges<E: IntoElement>(
+    dialog: Dialog,
+    corner: Corner,
+    window: &Window,
+    draw: impl Fn() -> E + 'static,
+) -> Dialog {
+    let closes = corner == Corner::Close;
+    let (kits, own) = match Room::of(window) {
+        Room::Sides => (closes, false),
+        Room::Page => (false, closes),
+    };
+    (dialog.p_0().close_button(kits))
+        .content(move |content, _, _| (content.min_h_0().child(draw())).children(own.then(close)))
+}
+
+fn close() -> impl IntoElement {
+    let close = DialogClose::new().trigger(|button| {
+        button
+            .ghost()
+            .with_size(TOOL)
+            .icon(Lucide::Close)
+            .touch_area()
+    });
+    div().absolute().top_0().right_0().occlude().child(close)
+}
+
 /// Leaves the keyboard on `itself`, the dialog that opens, where Kit would
 /// move it on to the first control, often a search, which raises a phone's
 /// keyboard. Not where the dialog chose a field itself, such as the one to
@@ -84,17 +132,6 @@ fn keep_on_dialog(itself: FocusHandle, window: &Window, cx: &mut App) {
     window.defer(cx, |window, cx| {
         window.defer(cx, move |window, cx| itself.focus(window, cx));
     });
-}
-
-/// Has `dialog` hold what `draw` draws, which gives way to a short window
-/// itself, as a palette's list does. Anything else is the dialog's child:
-/// Kit scrolls those, and cuts this off.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the one place that sets a dialog's content"
-)]
-pub(crate) fn holding<E: IntoElement>(dialog: Dialog, draw: impl Fn() -> E + 'static) -> Dialog {
-    dialog.content(move |content, _, _| content.min_h_0().child(draw()))
 }
 
 /// Has `dialog`, opened over another, dim that one. GPUI Kit 1.1.0 draws a

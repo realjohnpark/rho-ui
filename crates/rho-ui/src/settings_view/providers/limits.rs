@@ -7,7 +7,6 @@ use std::rc::Rc;
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::Button,
     setting::{SettingField, SettingItem},
     Disableable as _, Sizable as _,
 };
@@ -15,7 +14,7 @@ use gpui_kit::{rems, App, Context, Styled as _, Task, WeakEntity};
 use rho_ui_core::{Daemon, ProxyQuota};
 
 use super::{MachineId, Section, SettingsView, CONTROL_REMS};
-use crate::settings_view::PROVIDERS_PAGE;
+use crate::{design::Button, settings_view::PROVIDERS_PAGE};
 
 const TERMS: [&str; 3] = ["CLIProxyAPI", "quota", "limits"];
 

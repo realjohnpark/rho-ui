@@ -4,8 +4,8 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _, StyledExt as _, Theme,
+    button::ButtonVariants as _, h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _,
+    StyledExt as _, Theme,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -17,7 +17,7 @@ use super::{
     rail, status, surface, title_line, Clock, SidebarEvent, SidebarView, GUTTER_REMS, LINE_REMS,
     MACHINE_LABEL_REMS, TITLE_REMS,
 };
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, TOOL};
 use crate::machines::{MachineId, MachineTag};
 use crate::pr_mark::{mark_label, pr_mark};
 use crate::project_stack::{self, Naming, ProjectStack};

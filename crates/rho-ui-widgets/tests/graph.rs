@@ -97,6 +97,7 @@ const CANVAS: Canvas = Canvas {
         width: rems(49.),
         height: rems(35.),
     },
+    control: Canvas::CONTROL,
 };
 
 /// Opens `model` at 784 by 560 pixels on [`CANVAS`], with the layout

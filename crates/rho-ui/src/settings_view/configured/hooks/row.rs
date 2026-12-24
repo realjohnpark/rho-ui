@@ -6,12 +6,11 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     menu::PopupMenuItem,
     setting::{RenderOptions, SettingItem},
     spinner::Spinner,
-    switch::Switch,
     ActiveTheme as _, Disableable as _, Sizable as _,
 };
 use gpui_kit::{
@@ -27,7 +26,7 @@ use super::HooksPage;
 use crate::settings_view::configured::form::confirm_removal;
 use crate::{
     configured::{warning_line, ChangeState, Configured, HookChange, HookKey, Outcome},
-    design::space,
+    design::{space, Button, Switch, TouchMenu as _},
     machines::MachineId,
     menus::DropdownMenu as _,
     settings_view::{detailed::DetailedRow, status_mark, Mark, CONTROL_REMS},
@@ -281,9 +280,9 @@ fn menu(button: Button, target: &Target, removal: &SharedString) -> impl IntoEle
         .icon(Lucide::Ellipsis)
         .accessibility_label(format!("{} actions", target.key.id))
         .tooltip("More actions")
-        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
             let (target, removal) = (target.clone(), removal.clone());
-            menu.item(
+            menu.row(
                 PopupMenuItem::new("Remove…").on_click(move |_, window, cx| {
                     let removed = target.clone();
                     confirm_removal(
@@ -294,6 +293,7 @@ fn menu(button: Button, target: &Target, removal: &SharedString) -> impl IntoEle
                         cx,
                     );
                 }),
+                window,
             )
         })
 }

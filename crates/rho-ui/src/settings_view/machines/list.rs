@@ -10,11 +10,7 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    input::Input,
-    scroll::ScrollableElement as _,
-    tag::Tag,
+    button::ButtonVariants as _, h_flex, input::Input, scroll::ScrollableElement as _, tag::Tag,
     v_flex, ActiveTheme as _, Selectable as _, Sizable as _, Size,
 };
 use gpui_kit::prelude::FluentBuilder as _;
@@ -24,7 +20,7 @@ use gpui_kit::{
 };
 
 use super::{devices, Inspected, SettingsView};
-use crate::design::space;
+use crate::design::{space, Button, Touch as _};
 use crate::machines::{
     local_label, Connection, KnownDaemons, MachineId, MachineStatus, Machines, Presence, Reach,
     RemoteMachine, THIS_MACHINE_TAG,
@@ -79,7 +75,14 @@ impl SettingsView {
             .gap_2()
             .when(
                 settings.machines.len() + peers.len() >= super::VISIBLE_ROWS || !query.is_empty(),
-                |list| list.child(Input::new(filter).id("machine-filter").cleanable(true)),
+                |list| {
+                    list.child(
+                        Input::new(filter)
+                            .id("machine-filter")
+                            .cleanable(true)
+                            .touch_row(),
+                    )
+                },
             )
             .child(
                 v_flex()

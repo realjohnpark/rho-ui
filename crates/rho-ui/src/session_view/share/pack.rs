@@ -3,11 +3,7 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    alert::Alert,
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    spinner::Spinner,
-    v_flex, Sizable as _,
+    alert::Alert, button::ButtonVariants as _, h_flex, spinner::Spinner, v_flex, Sizable as _,
 };
 use gpui_kit::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _,
@@ -15,7 +11,7 @@ use gpui_kit::{
 use rho_ui_core::GuestPackSource;
 
 use super::{Form, Request};
-use crate::design::space;
+use crate::design::{space, Button};
 
 /// The guide's steps to install the page by hand.
 const BY_HAND: &str =

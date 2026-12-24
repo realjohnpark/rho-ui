@@ -14,7 +14,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{Input, InputEvent, InputState},
     v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _,
@@ -31,6 +31,7 @@ use rho_ui_core::{
 
 use super::rows::Row;
 use super::{change_machine, list, Field, Reached, SettingsView, CONTROL_REMS};
+use crate::design::{Button, Touch as _};
 use crate::machines::{
     self, DaemonAction, MachineId, MachineStatus, Machines, Reach, RemoteMachine,
 };
@@ -509,7 +510,8 @@ pub(super) fn address_row(
         .child(
             Input::new(address)
                 .id(SharedString::from(format!("{}-{id}", Field::Address.id())))
-                .aria_label(list::control_name(Field::Address.title(), id, cx)),
+                .aria_label(list::control_name(Field::Address.title(), id, cx))
+                .touch_row(),
         )
         .children(note.map(|note| {
             div()
@@ -660,7 +662,8 @@ fn token_box(
                     Input::new(state)
                         .id(SharedString::from(format!("machine-token-{id}")))
                         .aria_label(name)
-                        .mask_toggle(),
+                        .mask_toggle()
+                        .touch_row(),
                 ),
             )
             .child(save),
