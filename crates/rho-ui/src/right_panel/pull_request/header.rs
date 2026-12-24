@@ -6,11 +6,8 @@ use std::sync::Arc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::ButtonVariants as _,
-    h_flex,
-    menu::PopupMenuItem,
-    tag::Tag,
-    v_flex, ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
+    button::ButtonVariants as _, h_flex, menu::PopupMenuItem, tag::Tag, v_flex, ActiveTheme as _,
+    Disableable as _, Icon, IconName, Sizable as _, StyledExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{

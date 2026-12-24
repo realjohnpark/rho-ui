@@ -8,13 +8,9 @@ use chrono::{DateTime, Local};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::ButtonVariants as _,
-    h_flex,
-    menu::PopupMenuItem,
-    progress::Progress,
-    scroll::ScrollableElement as _,
-    separator::Separator,
-    v_flex, ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _,
+    button::ButtonVariants as _, h_flex, menu::PopupMenuItem, progress::Progress,
+    scroll::ScrollableElement as _, separator::Separator, v_flex, ActiveTheme as _,
+    Disableable as _, Icon, IconName, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{

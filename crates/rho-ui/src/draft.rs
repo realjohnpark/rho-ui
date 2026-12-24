@@ -2034,7 +2034,11 @@ impl DraftView {
 
     /// The question, with its way out under it, or in a phone's short page
     /// smaller and on its line. A strip of a page has no room for either.
-    fn question(headline: String, way_out: Touched<Button>, window: &Window) -> Option<impl IntoElement> {
+    fn question(
+        headline: String,
+        way_out: Touched<Button>,
+        window: &Window,
+    ) -> Option<impl IntoElement> {
         let (line, size) = if window_fit::is_short(window) {
             if window_fit::is_strip(window) {
                 return None;
