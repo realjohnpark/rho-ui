@@ -92,8 +92,8 @@ fn a_tap_on_a_phones_page_shows_what_hovering_would() {
     });
 }
 
-/// Code and tables have the whole width too, and wrap in it: nothing of them is
-/// out of view to the side, where neither a selection nor find gets to it.
+/// Code and tables have the whole width too, and wrap in it. A table has room
+/// for five columns: Kit makes none narrower than 4 rem, and cuts off the rest.
 #[test]
 fn wide_code_and_tables_wrap_in_a_phones_whole_width() {
     let mut ui = Harness::start("narrow-wide", Script::default());
