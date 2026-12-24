@@ -21,12 +21,10 @@ use crate::{
 /// more.
 pub(super) const SIDEBAR_MOST: f32 = 24.;
 
-/// The widest the right panel does: its diffs and files take all they get.
-const PANEL_MOST: f32 = 40.;
-
-/// How wide the right panel lies over the page: over all of a phone's.
+/// How wide the right panel lies over the page: all of it, as its diffs and
+/// files take what they get.
 pub(super) fn panel_width(window: &Window) -> Rems {
-    rems((window.viewport_size().width / window.rem_size()).min(PANEL_MOST))
+    rems(window.viewport_size().width / window.rem_size())
 }
 
 impl RhoApp {
@@ -97,9 +95,9 @@ impl RhoApp {
     /// What lies over the page: the button that opens the sidebar, on the
     /// page's `title_bar`, and the columns of the `sidebar` and the `panel`
     /// that are drawn, with what covers the page under the open one.
-        title_bar: TitleBar,
     pub(super) fn render_over(
         &self,
+        title_bar: TitleBar,
         sidebar: Option<Div>,
         panel: Option<Div>,
         cx: &mut Context<'_, Self>,
