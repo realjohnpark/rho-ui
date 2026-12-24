@@ -2103,7 +2103,7 @@ impl SidebarView {
         let slot = div().w_full().h(rems(SHELVED_ROW_REMS));
         // Over a phone's page the card would have no room beside the
         // sidebar, and would lie on the rows, which then take no finger.
-        if self.layout.squeeze().is_narrow() {
+        if self.layout.squeeze().is_page() {
             return slot.child(line).into_any_element();
         }
         let trigger = HoverCard::new(SharedString::from(&row.element_id))
@@ -2762,8 +2762,8 @@ impl Render for SidebarView {
             .render_open(window, cx)
             .when_some(shown.fade(), Styled::opacity);
         // Over the page, which has a button of its own, it has no rail.
-        let narrow = self.layout.squeeze().is_narrow();
-        let stand_in = (shown.stand_in() > 0. && !narrow).then(|| {
+        let page = self.layout.squeeze().is_page();
+        let stand_in = (shown.stand_in() > 0. && !page).then(|| {
             div()
                 .absolute()
                 .top_0()
@@ -2779,7 +2779,7 @@ impl Render for SidebarView {
             // [`crate::app::RhoApp`] follows the drag, as it lays out the
             // row the sidebar sits in. Over the page, its width is the
             // window's to say.
-            .children((!narrow).then(|| {
+            .children((!page).then(|| {
                 resize_handle::<ResizeSidebar, ResizeSidebar>("sidebar-edge", Axis::Horizontal)
                     .inside(HandleEdge::Trailing)
                     .on_drag(ResizeSidebar, |drag, _, _, cx| {
