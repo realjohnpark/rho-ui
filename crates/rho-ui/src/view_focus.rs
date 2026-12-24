@@ -144,7 +144,18 @@ impl ViewFocus {
     /// keyboard, or the view waits for its next letter. Where it doesn't, it
     /// may be a key or a secret, whose rest must not go on in a message.
     pub(crate) fn on_message(&self, window: &Window, cx: &App) -> bool {
-        self.waiting.is_focused(window) || self.message.focus_handle(cx).is_focused(window)
+        self.waiting.is_focused(window) || self.in_message(window, cx)
+    }
+
+    /// Whether the message box has the keyboard.
+    pub(crate) fn in_message(&self, window: &Window, cx: &App) -> bool {
+        self.message.focus_handle(cx).is_focused(window)
+    }
+
+    /// Whether something other than the view itself and its message has the
+    /// keyboard.
+    pub(crate) fn is_elsewhere(&self, window: &Window, cx: &App) -> bool {
+        window.focused(cx).is_some_and(|focus| focus != self.quiet) && !self.on_message(window, cx)
     }
 
     /// After a tap in a page that nothing in the view took, has the keyboard
