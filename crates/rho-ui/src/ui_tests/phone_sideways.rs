@@ -124,3 +124,26 @@ fn a_small_phone_shows_each_button_of_a_form() {
         assert!(is_whole(&mut ui, button), "{button}");
     }
 }
+
+/// How long a hook may run is beside its unit, or over it where a small phone
+/// has no room for both on a line.
+#[test]
+fn a_small_phone_shows_a_hooks_timeout_and_its_units() {
+    let mut ui = configured::open_with_s1("phone-hook-form", Script::default());
+    let _phone = OnPhone::new();
+    ui.cx.update(|cx| cx.set_global(AsPage));
+    // Higher than one, for the whole form.
+    turn(&mut ui, (320., 1000.));
+    configured::reveal(&mut ui, "hooks-add");
+    ui.click("hooks-add");
+    ui.wait_until("the form", |window, _, _| {
+        is_visible(window, "hooks-timeout")
+    });
+    ui.settle();
+    shots(&mut ui, "form");
+    assert!(ui.bounds_of("hooks-timeout").size.width >= px(90.));
+    ui.act(|window, _| {
+        let last = window.within("hooks-unit").find(2usize);
+        assert!(within(window, &last), "cut off: {:?}", last.bounds());
+    });
+}

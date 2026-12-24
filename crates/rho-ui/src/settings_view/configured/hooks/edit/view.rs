@@ -7,7 +7,7 @@ use gpui_kit::component::alert::AlertVariant;
 use gpui_kit::component::{
     button::ButtonVariants as _,
     dialog::DialogFooter,
-    form::{field, h_form, Field},
+    form::{field, h_form, v_form, Field},
     h_flex,
     input::Input,
     radio::{Radio, RadioGroup},
@@ -25,6 +25,7 @@ use super::{HookForm, Phase, LABEL_REMS};
 use crate::design::{space, Button, Reach, Touch as _};
 use crate::settings_view::configured::form::{alerted, lined, refused, Lines};
 use crate::settings_view::exit;
+use crate::window_fit::Room;
 
 /// Which field a problem shows by.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -148,9 +149,10 @@ impl HookForm {
             });
         let timeout = field().label("Timeout").child(
             h_flex()
+                .flex_wrap()
                 .gap(space::SIBLING)
                 .child(
-                    div().w(rems(6.)).child(
+                    div().flex_none().w(rems(6.)).child(
                         Input::new(&self.timeout)
                             .id("hooks-timeout")
                             .disabled(saving)
@@ -263,12 +265,15 @@ impl Render for HookForm {
     fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let draft = self.draft(cx);
         let lines = self.lines(&draft);
-        let form = h_form()
-            .label_width(window.rem_size() * LABEL_REMS)
+        // Beside its label a field would have too little room in a phone's.
+        let fields = || match Room::of(window) {
+            Room::Sides => h_form().label_width(window.rem_size() * LABEL_REMS),
+            Room::Page => v_form(),
+        };
+        let form = fields()
             .child(self.file_field(window, cx))
             .children(self.base.is_new().then(|| self.name_field(&lines)));
-        let execution = h_form()
-            .label_width(window.rem_size() * LABEL_REMS)
+        let execution = fields()
             .children(self.when(&lines, &draft))
             .children(self.runs(&lines, window, cx));
         let place = &self.target.place;
