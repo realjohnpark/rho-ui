@@ -60,10 +60,11 @@ use rho_ui_core::{
 };
 
 use crate::{
-    design::{Pill as _, HOVER_OPACITY},
+    design::{space, Pill as _, HOVER_OPACITY},
     on_reach::{OnReach, Reach},
     time,
     transcript::{find::Marks, Action, Ix, Keys},
+    window_fit::Room,
     work::{unless_selecting, Disclosure},
 };
 
@@ -501,6 +502,9 @@ pub(crate) struct CardRows<'a> {
     /// between its versions.
     pub(crate) moves: Option<AnyElement>,
     pub(crate) versions: Option<AnyElement>,
+    /// On a phone's page what the rows show on hover is on a line of its own
+    /// under them ([`reach_line`]): the words take the width.
+    pub(crate) room: Room,
 }
 
 /// A card's body, which a click on any of its rows opens or closes.
@@ -541,6 +545,7 @@ impl CardRows<'_> {
             on_open,
             mut moves,
             versions,
+            room,
         } = self;
         let (toggle, detail) = match body {
             Body::None => (Toggle::None, None),
@@ -548,6 +553,10 @@ impl CardRows<'_> {
             Body::Open(on_toggle, detail) => (Toggle::Open(on_toggle), Some(detail)),
         };
         let reach = Reach::new(CARD_GROUP);
+        let under = (room == Room::Page).then(|| {
+            let open = matches!(toggle, Toggle::Open(_));
+            reach_line(card, ends, &on_open, moves.take(), (&reach, open), cx)
+        });
         let count = card.lines.len();
         let mut rows = Vec::with_capacity(count + usize::from(detail.is_some()));
         for (n, line) in card.lines.iter().enumerate() {
@@ -563,6 +572,7 @@ impl CardRows<'_> {
                 &on_open,
                 &reach,
                 moves,
+                room,
                 cx,
             );
             let row = match &toggle {
@@ -603,9 +613,63 @@ impl CardRows<'_> {
             .test_support()
             .w_full()
             .children(rows)
+            .children(under.flatten())
             .children(versions);
         reach.row(card.key.clone(), row).into_any_element()
     }
+}
+
+/// On a phone's page, what `card`'s rows show on hover elsewhere, on a line
+/// under them: the buttons that open its sessions, its `moves`, then its
+/// time. It takes no room until the card is tapped or is `open`.
+fn reach_line(
+    card: &Card<'_>,
+    ends: Ends,
+    on_open: &OpenHandler,
+    moves: Option<AnyElement>,
+    (reach, open): (&Reach, bool),
+    cx: &App,
+) -> Option<AnyElement> {
+    let key = &card.key;
+    let opens: Vec<_> = (card.lines.iter().enumerate())
+        .filter_map(|(n, line)| open_button(key, n, line, on_open))
+        .collect();
+    if opens.is_empty() && moves.is_none() && card.arrived.is_none() {
+        return None;
+    }
+    let line = h_flex()
+        .gap(space::SIBLING)
+        .children(opens)
+        .children(moves)
+        .children(
+            card.arrived
+                .map(|at| time_label(format!("{key}-time"), Some(at), cx)),
+        );
+    let line = on_rail(None, ends, cx).child(line);
+    Some(if open {
+        line.into_any_element()
+    } else {
+        let id = format!("{key}-reach");
+        OnReach::new(id, reach, line).gives_way().into_any_element()
+    })
+}
+
+/// Opens the session line `n` of a card, `key`, is about: such a line has no
+/// chip to click.
+fn open_button(key: &str, n: usize, line: &Line<'_>, on_open: &OpenHandler) -> Option<Button> {
+    let target @ (Link::Session(_) | Link::Subagent { .. }) = line.link.clone()? else {
+        return None;
+    };
+    let on_open = Rc::clone(on_open);
+    let button = Button::new(SharedString::from(format!("{key}-open-{n}")))
+        .ghost()
+        .xsmall()
+        .label("Open session")
+        .on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            on_open(&target, window, cx);
+        });
+    Some(button)
 }
 
 /// Line `n` of `card`: its chip, its words, `moves` as a [`OnReach`], and on the
@@ -623,6 +687,7 @@ fn line_row(
     on_open: &OpenHandler,
     reach: &Reach,
     moves: Option<AnyElement>,
+    room: Room,
     cx: &App,
 ) -> ObservedElement<Stateful<Div>> {
     let theme = cx.theme();
@@ -643,6 +708,7 @@ fn line_row(
     let chevron = match toggle {
         _ if n > 0 => None,
         Toggle::None => None,
+        Toggle::Shut(_) if room == Room::Page => None,
         Toggle::Shut(_) => Some(on_hover(chevron(Lucide::ChevronRight, cx))),
         Toggle::Open(_) => Some(chevron(Lucide::ChevronDown, cx)),
     };
@@ -661,22 +727,10 @@ fn line_row(
             cx,
         )
     });
-    // A session opens from a button: it has no chip to click.
-    let open_session = match &line.link {
-        Some(target @ (Link::Session(_) | Link::Subagent { .. })) => {
-            let (target, on_open) = (target.clone(), Rc::clone(on_open));
-            let button = Button::new(SharedString::from(format!("{key}-open-{n}")))
-                .ghost()
-                .xsmall()
-                .label("Open session")
-                .on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    on_open(&target, window, cx);
-                });
-            Some(OnReach::new(format!("{key}-open-{n}-reach"), reach, button))
-        }
-        _ => None,
-    };
+    let open_session = (room == Room::Sides)
+        .then(|| open_button(key, n, line, on_open))
+        .flatten()
+        .map(|button| OnReach::new(format!("{key}-open-{n}-reach"), reach, button));
     let label = match &chip_label {
         Some(chip) => format!("{chip} · {}", line.text),
         None => line.text.to_string(),
@@ -704,7 +758,7 @@ fn line_row(
                 .child(OnReach::new(format!("{key}-moves-reach"), reach, moves))
         }))
         .children(chevron)
-        .when(n == 0, |row| {
+        .when(n == 0 && room == Room::Sides, |row| {
             row.child(clock(format!("{key}-time"), card.arrived, CARD_GROUP, cx))
         })
         .when_some(toggle.on_toggle(), |row, on_toggle| {
@@ -782,8 +836,8 @@ fn chevron(icon: Lucide, cx: &App) -> Div {
 
 /// The row that folds a run's cards, `folded`, in place of the first,
 /// whose key it takes: how many rows, a tally of what they say, and when
-/// the last came. Clicking it unfolds them, and `mark` marks it for the
-/// keyboard.
+/// the last came, but on a phone's page, where nothing hovers. Clicking it
+/// unfolds them, and `mark` marks it for the keyboard.
 #[expect(
     clippy::disallowed_methods,
     reason = "the rail is drawn in pixels: its gutter, line, dots and rows"
@@ -793,6 +847,7 @@ pub(crate) fn fold_row(
     ends: Ends,
     on_click: impl Fn(&mut Window, &mut App) + 'static,
     mark: impl FnOnce(ObservedElement<Stateful<Div>>) -> ObservedElement<Stateful<Div>>,
+    room: Room,
     cx: &App,
 ) -> AnyElement {
     let key = folded
@@ -823,7 +878,9 @@ pub(crate) fn fold_row(
         .on_click(move |_, window, cx| on_click(window, cx))
         .child(stack)
         .child(div().min_w_0().truncate().child(label))
-        .child(clock(format!("rail-fold-{key}-time"), last, FOLD_GROUP, cx));
+        .when(room == Room::Sides, |row| {
+            row.child(clock(format!("rail-fold-{key}-time"), last, FOLD_GROUP, cx))
+        });
     on_rail(Some(Dot::Folded), ends, cx)
         .group(FOLD_GROUP)
         .child(div().flex_1().min_w_0().child(mark(row)))
@@ -913,24 +970,33 @@ fn hovered(cx: &App) -> Hsla {
     cx.theme().muted.opacity(0.5)
 }
 
-/// A time as the rail and the messages show it, small and faint, shown
-/// only while the pointer is on its `group`; it says it in full on its own
-/// hover, and to a screen reader. Nothing for an entry with no time. `id`
-/// is the element's, which its tooltip needs.
+/// A [`time_label`] at the end of its row, shown only while the pointer is on
+/// its `group`.
 pub(crate) fn clock(
     id: impl Into<SharedString>,
     at: Option<DateTime<Utc>>,
     group: &'static str,
     cx: &App,
 ) -> ObservedElement<Stateful<Div>> {
+    time_label(id, at, cx)
+        .opacity(0.)
+        .group_hover(group, |style| style.opacity(1.))
+        .ml_auto()
+        .pl_2()
+}
+
+/// A time as the rail and the messages show it, small and faint; it says it
+/// in full on its own hover, and to a screen reader. Nothing for an entry
+/// with no time. `id` is the element's, which its tooltip needs.
+pub(crate) fn time_label(
+    id: impl Into<SharedString>,
+    at: Option<DateTime<Utc>>,
+    cx: &App,
+) -> ObservedElement<Stateful<Div>> {
     div()
         .id(id.into())
         .test_support()
-        .opacity(0.)
-        .group_hover(group, |style| style.opacity(1.))
         .flex_none()
-        .ml_auto()
-        .pl_2()
         .text_xs()
         .text_color(cx.theme().muted_foreground)
         .children(at.map(time::clock))

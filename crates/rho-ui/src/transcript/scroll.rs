@@ -29,6 +29,7 @@ use crate::design;
 use crate::parts::Edit;
 use crate::scroll_keys::ScrollKey;
 use crate::session_view::held_rows::Holder;
+use crate::window_fit::Room;
 
 /// How far past the view Kit's scroller lays items out (its
 /// `LIST_OVERDRAW`).
@@ -97,6 +98,7 @@ struct Wrap {
     width: Pixels,
     rem: Pixels,
     fonts: [SharedString; 2],
+    room: Room,
 }
 
 impl From<ListOffset> for Spot {
@@ -135,6 +137,8 @@ pub(super) struct Scroll {
     wheel: Rc<Cell<Wheel>>,
     /// The axis of the gesture that turns it, told as Kit tells it.
     axis: Rc<RefCell<OngoingScroll>>,
+    /// What the session view last said it has room for.
+    pub(super) room: Rc<Cell<Room>>,
     /// What its texts wrapped by as last laid out.
     wrap: Rc<RefCell<Option<Wrap>>>,
     /// Whether this frame lays out more than others do: all of it, at another
@@ -160,6 +164,7 @@ impl Scroll {
             empty: Rc::default(),
             wheel: Rc::default(),
             axis: Rc::default(),
+            room: Rc::new(Cell::new(Room::Sides)),
             wrap: Rc::default(),
             busy: Rc::default(),
             heights: Rc::default(),
@@ -192,16 +197,17 @@ impl Scroll {
         }
     }
 
-    /// The list is about to be laid out `width` wide. At another width, or in
-    /// other fonts, its texts wrap elsewhere: the first item that starts in
-    /// view keeps its place, or in one taller than the view, about the same
-    /// text stays.
+    /// The list is about to be laid out `width` wide. At another width, in
+    /// other fonts or in another room, its texts wrap elsewhere: the first
+    /// item that starts in view keeps its place, or in one taller than the
+    /// view, about the same text stays.
     fn lays_out(&self, width: Pixels, window: &Window, cx: &mut App) {
         let theme = cx.theme();
         let wrap = Wrap {
             width,
             rem: window.rem_size(),
             fonts: [&theme.font_family, &theme.mono_font_family].map(SharedString::clone),
+            room: self.room.get(),
         };
         if self.wrap.borrow().as_ref() == Some(&wrap) {
             return;

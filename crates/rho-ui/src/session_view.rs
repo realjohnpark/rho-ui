@@ -171,6 +171,7 @@ use crate::{
     usage::UsageRing,
     view_focus::{secret_half_typed, secret_over, ViewFocus},
     web_link,
+    window_fit::Room,
     work::{deferred::OutputRetry, BrowserCalls, Browsing, Disclosure, WholeText},
     workspaces::{Workspace, WorkspaceRef},
     CycleStreaming, FindInTranscript, NextTurn, PreviousTurn, StopTurn,
@@ -3432,6 +3433,7 @@ impl SessionView {
             return self.render_placeholder(cx);
         }
 
+        self.transcript.fit(Room::of(window));
         let view = cx.entity().downgrade();
         let build = Self::item_builder(&view);
         let near_top = {

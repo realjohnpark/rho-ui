@@ -11,7 +11,9 @@
 //! A message shows when it arrived on hover, if this client saw it arrive,
 //! in the rail's faint small style: a reply in its top right corner, in
 //! the column the rail's times make, and a user message left of its
-//! bubble.
+//! bubble. On a phone's page ([`Room::Page`]) that column would take a fifth
+//! of the text's width for what a finger can't hover, so what a message
+//! shows when reached for is on a line under it ([`reach_line`]).
 //!
 //! A prompt's message also offers what the session's tree lets it do, to
 //! ask it again, rewind to before it, or show its other versions, and the
@@ -78,7 +80,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, relative, rems, AnyElement, App, AppContext as _, ClipboardItem, ElementId, Entity,
-    Hsla, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, SharedString,
+    Hsla, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Rems, SharedString,
     StatefulInteractiveElement as _, StyleRefinement, Styled, Subscription, Window,
 };
 use rho_ui_core::{
@@ -87,7 +89,7 @@ use rho_ui_core::{
     TurnClock, TurnInstant, TurnState, UserMessage,
 };
 
-use crate::design::{CONTENT_WIDTH, PROSE_WIDTH};
+use crate::design::{space, CONTENT_WIDTH, PROSE_WIDTH};
 use crate::previews;
 use crate::session_settings::Availability;
 use crate::{
@@ -104,6 +106,7 @@ use crate::{
     settings::Settings,
     surface_view::Surfaces,
     usage,
+    window_fit::Room,
     words::counted,
     work::{
         self,
@@ -227,11 +230,20 @@ pub(crate) fn message_style(body: Pixels, cx: &App) -> TextViewStyle {
 /// [`reply_style`] can undo it for code and tables at any pane width.
 const PROSE_SHARE: f32 = PROSE_WIDTH.0 / (CONTENT_WIDTH.0 - TIME_LANE_REMS);
 
-/// [`message_style`] for a reply, whose text is [`PROSE_SHARE`] of its
+/// How much of a reply's column its prose takes in `room`: a phone's page
+/// is narrower than [`PROSE_WIDTH`], and has no time lane.
+fn prose_share(room: Room) -> f32 {
+    match room {
+        Room::Sides => PROSE_SHARE,
+        Room::Page => 1.,
+    }
+}
+
+/// [`message_style`] for a reply, whose text is [`prose_share`] of its
 /// column: code blocks and tables run past it, to the whole column.
-fn reply_style(cx: &App) -> TextViewStyle {
+fn reply_style(room: Room, cx: &App) -> TextViewStyle {
     let mut style = message_style(cx.theme().font_size, cx);
-    let column = relative(1. / PROSE_SHARE);
+    let column = relative(1. / prose_share(room));
     style.code_block = style.code_block.w(column);
     style.table = style.table.w(column);
     style
@@ -1586,6 +1598,12 @@ impl Transcript {
             .into_any_element()
     }
 
+    /// Lays its items out for a window with `room`. Call it as the view
+    /// draws, before they are built.
+    pub(crate) fn fit(&self, room: Room) {
+        self.scroll.room.set(room);
+    }
+
     /// `turn`'s header, under its opening row. It counts up while the turn
     /// runs, then folds the turn's working. A turn with no working has no
     /// header once it finishes, so the running one's folds away, unless it
@@ -1694,7 +1712,6 @@ impl Transcript {
         handlers: &Handlers,
         cx: &App,
     ) -> AnyElement {
-        let act = &handlers.act;
         let Place {
             row,
             part,
@@ -1744,6 +1761,7 @@ impl Transcript {
                         pictures: &self.pictures,
                         links: &self.links,
                         phase,
+                        room: self.scroll.room.get(),
                     };
                     let offer = self.offer(*entry, entries, &handlers.moves);
                     let text = &handlers.reply_text;
@@ -1753,7 +1771,7 @@ impl Transcript {
                 }
             },
             Row::Work(run) => {
-                let act = Rc::clone(act);
+                let act = Rc::clone(&handlers.act);
                 let on_fold: FoldHandler = Rc::new(move |fold, window, cx| {
                     act(Action::Fold { row, fold }, window, cx);
                 });
@@ -1820,6 +1838,7 @@ impl Transcript {
                 .filter(|(at, _)| *at == ix)
                 .map(|(_, model)| model),
             links: &self.links,
+            room: self.scroll.room.get(),
             act: &handlers.act,
             retry: &handlers.retry_handoff,
         }
@@ -1889,6 +1908,7 @@ impl Transcript {
                     *ends,
                     unfold,
                     |row| self.keys.mark(row, action, cx),
+                    self.scroll.room.get(),
                     cx,
                 )
             }
@@ -1958,6 +1978,7 @@ impl Transcript {
                     on_open: Rc::clone(open),
                     moves,
                     versions,
+                    room: self.scroll.room.get(),
                 }
                 .render(cx)
             }
@@ -2069,6 +2090,7 @@ struct Shown<'a> {
     pictures: &'a Entity<Pictures>,
     links: &'a Entity<PathLinks>,
     phase: Phase,
+    room: Room,
 }
 
 /// The Markdown `entry` shows, each part to draw as an item of its own: a
@@ -2115,7 +2137,7 @@ fn markdown_parts<'a>(
 /// Compaction `ix`: a dashed rule across the transcript, since the model
 /// now sees what came before it only as a summary, with how far the context
 /// shrank. The counts are rho's: messages, and tokens it estimates locally.
-fn compaction_divider(ix: Ix, compaction: Compaction, cx: &App) -> AnyElement {
+fn compaction_divider(ix: Ix, compaction: Compaction, room: Room, cx: &App) -> AnyElement {
     let Compaction { before, after } = compaction;
     let label = if before == after {
         "Context unchanged by compaction".to_owned()
@@ -2132,7 +2154,7 @@ fn compaction_divider(ix: Ix, compaction: Compaction, cx: &App) -> AnyElement {
         .xsmall()
         .flex_shrink_0()
         .into_any_element();
-    let text = div().min_w_0().truncate().child(label.clone());
+    let text = centered_line(room).child(label.clone());
     let color = cx.theme().muted_foreground;
     div()
         .id(SharedString::from(format!("compaction-{ix}")))
@@ -2141,6 +2163,16 @@ fn compaction_divider(ix: Ix, compaction: Compaction, cx: &App) -> AnyElement {
         .w_full()
         .child(rule_line(mark, text, None, color))
         .into_any_element()
+}
+
+/// A line of text in the middle of the transcript: cut off where it doesn't
+/// fit, or on a phone's page, where few do, going on below.
+fn centered_line(room: Room) -> gpui_kit::Div {
+    let line = div().min_w_0();
+    match room {
+        Room::Sides => line.truncate(),
+        Room::Page => line.text_center(),
+    }
 }
 
 /// A dashed rule across the transcript in `color`, with `mark`, `text`
@@ -2185,7 +2217,8 @@ const TIME_LANE_REMS: f32 = 4.25;
 /// and a lane at its end holding Copy and the time on the first part, centered on
 /// the first line and ending on the rail's column of times. Every part
 /// keeps the lane, time or not, so a reply's text and code blocks end on
-/// one edge while the time fits it, and the time never covers them.
+/// one edge while the time fits it, and the time never covers them. On a
+/// phone's page there is no lane: the last part has a [`reach_line`].
 fn reply_part(
     ix: Ix,
     arrived: Option<chrono::DateTime<chrono::Utc>>,
@@ -2205,8 +2238,9 @@ fn reply_part(
         pictures,
         links,
         phase,
+        room,
     } = *shown;
-    let style = reply_style(cx);
+    let style = reply_style(room, cx);
     // The gap Kit would leave after the part's last block, were the reply
     // one text.
     let gap = style.paragraph_gap;
@@ -2215,14 +2249,6 @@ fn reply_part(
         part => format!("reply-{ix}-{part}"),
     };
     let reach = Reach::new(MESSAGE_GROUP);
-    let time = arrived
-        .filter(|_| part == 0)
-        .map(|at| hover_time("reply", ix, at, cx));
-    let copy = (part == 0).then(|| copy_reply(ix, &reach, Rc::clone(reply_text)));
-    // On the first part, under where the time shows.
-    let continues = offer
-        .filter(|_| part == 0)
-        .map(|offer| moves::continue_button(ix, &reach, offer));
     let text = text.map(|text| {
         let extensions = message_extensions(pictures, links, ix.now, search);
         let page = crate::keys::in_page(cx);
@@ -2249,7 +2275,36 @@ fn reply_part(
                 Phase::Settled => TextViewMotion::default(),
             })
     });
-    let text_id = SharedString::from(format!("{id}-text"));
+    let text = div()
+        .id(SharedString::from(format!("{id}-text")))
+        .test_support()
+        .min_w_0()
+        .children(text.map(|text| div().w(relative(prose_share(room))).child(text)));
+    // The part they are on: the first, beside its first line and under that,
+    // or on a phone's page the last, under its text.
+    let holds = match room {
+        Room::Sides => part == 0,
+        Room::Page => ends_message,
+    };
+    let arrived = arrived.filter(|_| holds);
+    let copy = holds.then(|| copy_reply(ix, &reach, Rc::clone(reply_text)));
+    let continues = offer
+        .filter(|_| holds)
+        .map(|offer| moves::continue_button(ix, &reach, offer));
+    if room == Room::Page {
+        let buttons = [copy.map(IntoElement::into_any_element), continues];
+        let row = v_flex()
+            .id(SharedString::from(&id))
+            .test_support()
+            .w_full()
+            .when(!ends_message, |this| this.pb(gap))
+            .child(text)
+            .when(ends_message, |this| {
+                this.mb(-REACH_LINE_IN_GAP)
+                    .child(reach_line("reply", ix, &reach, buttons, arrived, cx))
+            });
+        return reach.row(id, row).into_any_element();
+    }
     // Only the first part's lane takes a line's height, so a blank part
     // stays as short as its text.
     let lane = v_flex()
@@ -2262,7 +2317,7 @@ fn reply_part(
                 .pl_1()
                 .when(part == 0, |lane| lane.h(first_line(cx)))
                 .children(copy)
-                .children(time),
+                .children(arrived.map(|at| hover_time("reply", ix, at, cx))),
         )
         .children(continues);
     let row = h_flex()
@@ -2271,16 +2326,40 @@ fn reply_part(
         .w_full()
         .items_start()
         .when(!ends_message, |this| this.pb(gap))
-        .child(
-            div()
-                .id(text_id)
-                .test_support()
-                .flex_1()
-                .min_w_0()
-                .children(text.map(|text| div().w(relative(PROSE_SHARE)).child(text))),
-        )
+        .child(text.flex_1())
         .child(lane);
     reach.row(id, row).into_any_element()
+}
+
+/// The least height of a [`reach_line`]: its buttons', and a little more to
+/// set them off from the text above.
+const REACH_LINE: Rems = Rems(1.5);
+
+/// How much of a [`reach_line`] lies in the gap below its row, all of it:
+/// `pb_3`. The row's own margin, so a tap on the line is one on the row.
+const REACH_LINE_IN_GAP: Rems = space::GROUP;
+
+/// On a phone's page, what `kind` message `ix` shows once it is reached for:
+/// its `buttons`, then the time it `arrived`. A line under its text, whose
+/// width it leaves alone. It keeps its place while it is hidden, so a tap
+/// moves nothing.
+fn reach_line(
+    kind: &str,
+    ix: Ix,
+    reach: &Reach,
+    buttons: impl IntoIterator<Item = Option<AnyElement>>,
+    arrived: Option<chrono::DateTime<chrono::Utc>>,
+    cx: &App,
+) -> gpui_kit::Div {
+    let time = arrived.map(|at| {
+        let time = rail::time_label(format!("{kind}-{ix}-time"), Some(at), cx);
+        OnReach::new(format!("{kind}-{ix}-time-reach"), reach, time)
+    });
+    h_flex()
+        .min_h(REACH_LINE)
+        .gap(space::SIBLING)
+        .children(buttons.into_iter().flatten())
+        .children(time)
 }
 
 /// When a message arrived, shown while the pointer is on it, as faint as
@@ -2324,6 +2403,58 @@ fn wake_line(ix: Ix, returned: usize, titles: &[SharedString], cx: &App) -> AnyE
         .into_any_element()
 }
 
+/// User message `ix`'s `bubble`, with its moves and its time, which show once
+/// it is reached for. They sit left of the bubble, where the row is empty: a
+/// bubble is at most 80% of it wide. (`MessageContent::bubble` only marks a
+/// ghost bubble; this one is muted.) On a phone's page, where that leaves
+/// them no room, they are on a [`reach_line`], under the `switcher`.
+fn user_bubble(
+    ix: Ix,
+    message: &UserMessage,
+    (bubble, switcher): (Bubble, Option<AnyElement>),
+    offer: Option<&Offer<'_>>,
+    room: Room,
+    cx: &App,
+) -> AnyElement {
+    let reach = Reach::new(MESSAGE_GROUP);
+    let actions = offer.and_then(|offer| moves::user_actions(ix, &reach, offer));
+    let arrived = message.arrived();
+    let row = match room {
+        Room::Sides => h_flex()
+            .justify_end()
+            .items_center()
+            .gap_2()
+            // Together, as the time pushes what is before it in its row to
+            // the far side.
+            .child(
+                h_flex()
+                    .items_center()
+                    .gap_2()
+                    .children(actions)
+                    .children(arrived.map(|at| hover_time("user", ix, at, cx))),
+            )
+            .child(bubble),
+        Room::Page => {
+            let row = v_flex().items_end().child(bubble).children(switcher);
+            if offer.is_some() || arrived.is_some() {
+                row.mb(-REACH_LINE_IN_GAP).child(reach_line(
+                    "user",
+                    ix,
+                    &reach,
+                    [actions],
+                    arrived,
+                    cx,
+                ))
+            } else {
+                row
+            }
+        }
+    };
+    reach
+        .row(format!("user-{ix}"), row.w_full())
+        .into_any_element()
+}
+
 /// Builds the row for a user message, a reply, or a compaction:
 /// entry `ix`, with what `shown` holds, and the moves `offer` holds along the
 /// session's tree; `reply_text` is what a reply's Copy takes. Tool calls and thoughts are drawn
@@ -2344,6 +2475,7 @@ fn render_message(
         search,
         pictures,
         links,
+        room,
         ..
     } = *shown;
     let key = ElementId::Name(format!("row-{ix}").into());
@@ -2379,36 +2511,15 @@ fn render_message(
                         ),
                 )
             });
-            // The time, and the moves before it, sit left of the bubble,
-            // where the row is empty: a bubble is at most 80% of it wide.
-            // (`MessageContent::bubble` only marks a ghost bubble; this one
-            // is muted.)
-            let text = text.map(|text| {
-                let reach = Reach::new(MESSAGE_GROUP);
-                let row = h_flex()
-                    .w_full()
-                    .justify_end()
-                    .items_center()
-                    .gap_2()
-                    // Together, as the time pushes what is before it in
-                    // its row to the far side.
-                    .child(
-                        h_flex()
-                            .items_center()
-                            .gap_2()
-                            .children(
-                                offer.and_then(|offer| moves::user_actions(ix, &reach, offer)),
-                            )
-                            .children(message.arrived().map(|at| hover_time("user", ix, at, cx))),
-                    )
-                    .child(text);
-                reach.row(format!("user-{ix}"), row)
-            });
-            let switcher = offer.and_then(|offer| {
+            let mut switcher = offer.and_then(|offer| {
                 offer
                     .marks
                     .version
                     .map(|version| moves::switcher(ix, version, offer, cx))
+            });
+            let text = text.map(|bubble| {
+                let under = (room == Room::Page).then(|| switcher.take()).flatten();
+                user_bubble(ix, message, (bubble, under), offer, room, cx)
             });
             let content = MessageContent::new()
                 .children(images)
@@ -2422,7 +2533,7 @@ fn render_message(
                 .into_any_element()
         }
         Entry::Agent(message) => reply_part(ix, message.arrived(), shown, offer, reply_text, cx),
-        Entry::Compaction(compaction) => compaction_divider(ix, *compaction, cx),
+        Entry::Compaction(compaction) => compaction_divider(ix, *compaction, room, cx),
         // The timeline puts thoughts and tools in work rows, never message
         // rows, and the transcript draws notices, handoffs, surfaces,
         // children and wakes itself.
