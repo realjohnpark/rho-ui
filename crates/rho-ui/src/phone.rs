@@ -136,6 +136,25 @@ impl Page {
     }
 }
 
+/// Whether the view in the main pane has its title bar, which the button that
+/// opens the sidebar lies on ([`crate::app`]'s `over.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TitleBar {
+    Shown,
+    Hidden,
+}
+
+impl TitleBar {
+    /// A view's in `page`; [`Self::Shown`] in any other window.
+    pub(crate) fn on(page: Option<Page>) -> Self {
+        if page.is_some_and(Page::is_cramped) {
+            Self::Hidden
+        } else {
+            Self::Shown
+        }
+    }
+}
+
 /// Whether something went wrong that shows over the composer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Notices {

@@ -13,7 +13,8 @@ use gpui_kit::{
 
 use super::{RhoApp, SidebarView};
 use crate::{
-    design::PANE_INSET, right_panel::PanelLayout, title_bar::TOP_ROW_REMS, window_fit::Room,
+    design::PANE_INSET, phone::TitleBar, right_panel::PanelLayout, title_bar::TOP_ROW_REMS,
+    window_fit::Room,
 };
 
 /// The widest the sidebar lies over the page, in rems: its titles need no
@@ -93,9 +94,10 @@ impl RhoApp {
         }))
     }
 
-    /// What lies over the page: the button that opens the sidebar, and the
-    /// columns of the `sidebar` and the `panel` that are drawn, with what
-    /// covers the page under the open one.
+    /// What lies over the page: the button that opens the sidebar, on the
+    /// page's `title_bar`, and the columns of the `sidebar` and the `panel`
+    /// that are drawn, with what covers the page under the open one.
+        title_bar: TitleBar,
     pub(super) fn render_over(
         &self,
         sidebar: Option<Div>,
@@ -108,7 +110,8 @@ impl RhoApp {
         // Until the sidebar, whose own toggle takes its place, is drawn.
         // Every page keeps its place in its top row
         // ([`crate::title_bar::page_row_start`]).
-        let page_button = sidebar.is_none().then(|| {
+        let has_button = sidebar.is_none() && title_bar == TitleBar::Shown;
+        let page_button = has_button.then(|| {
             div()
                 .absolute()
                 .top_0()

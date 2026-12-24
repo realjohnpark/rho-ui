@@ -1882,6 +1882,12 @@ impl Render for DraftView {
 }
 
 impl DraftView {
+    /// Whether its next draw has a title bar.
+    pub(crate) fn title_bar(&self, window: &Window, cx: &App) -> phone::TitleBar {
+        let writes = phone::writes_message(self.writes, &self.focus, window, cx);
+        phone::TitleBar::on(Page::of(window, writes))
+    }
+
     /// What the draft's page is laid out in.
     fn frame(&self, cx: &mut Context<'_, Self>) -> impl IntoElement + ParentElement {
         v_flex()

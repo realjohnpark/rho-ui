@@ -108,6 +108,7 @@ use crate::{
     motion::{self, Anchor, Pace},
     no_project::Root,
     onboarding::{self, Onboarding, OnboardingEvent, SetupAgents, Stuck},
+    phone::TitleBar,
     project_picker::Pick,
     projects::Projects,
     pull_requests::{Focus, PullRequests},
@@ -4467,13 +4468,10 @@ impl RhoApp {
     }
 
     /// The main pane: the session or draft on screen, else the empty one,
-    /// or the onboarding of the machine either is on.
-    fn render_main(
-        &self,
-        style: StyleRefinement,
-        window: &Window,
-        cx: &mut Context<'_, Self>,
-    ) -> AnyElement {
+    /// or the onboarding of the machine either is on. Says whether it has its
+    /// title bar, or a page's room for one.
+    fn render_main(&self, window: &Window, cx: &mut Context<'_, Self>) -> (AnyElement, TitleBar) {
+        let style = StyleRefinement::default().flex_1().min_w_0().h_full();
         // Panes without a title bar move the window from their top.
         let strip = window_chrome::top_strip(window, cx);
         let untitled = |pane: AnyElement| {
@@ -4495,10 +4493,16 @@ impl RhoApp {
             let chip = (!machine.is_local()).then(|| self.machines.read(cx).label(&machine));
             onboarding::view::render(&self.onboarding, &machine, chip, window, cx)
         });
-        match (&self.pane, onboarding) {
+        let main = match (&self.pane, onboarding) {
             (_, Some(onboarding)) => untitled(onboarding),
-            (Pane::Session(view), _) => view.clone().cached(style).into_any_element(),
-            (Pane::Draft(view), _) => view.clone().cached(style).into_any_element(),
+            (Pane::Session(view), _) => {
+                let title_bar = view.read(cx).title_bar(window, cx);
+                return (view.clone().cached(style).into_any_element(), title_bar);
+            }
+            (Pane::Draft(view), _) => {
+                let title_bar = view.read(cx).title_bar(window, cx);
+                return (view.clone().cached(style).into_any_element(), title_bar);
+            }
             (Pane::Empty, _) => {
                 // A page's reader may take it for an app with no sessions;
                 // elsewhere the sidebar says it, but for a shut one.
@@ -4510,7 +4514,8 @@ impl RhoApp {
                         .unwrap_or_else(|| Self::render_no_session(cx).into_any_element()),
                 )
             }
-        }
+        };
+        (main, TitleBar::Shown)
     }
 
     fn render_no_session(cx: &mut Context<'_, Self>) -> impl IntoElement {
@@ -4883,17 +4888,17 @@ impl Render for RhoApp {
                     this.focus_prompt(window, cx);
                 }))
             });
-        let pane_style = || StyleRefinement::default().flex_1().min_w_0().h_full();
         let rem = f32::from(window.rem_size());
         let row = f32::from(window.viewport_size().width) / rem;
         self.fit_sides(row, window, cx);
         let root = self.shut_on_escape(root, cx);
-        let main = match &self.limits {
+        let (main, title_bar) = match &self.limits {
             Some(limits) => {
-                let beside = self.sidebar_beside(fits, cx);
-                self.render_limits(limits, row - beside.0, window, cx)
+                let width = row - self.sidebar_beside(fits, cx).0;
+                let main = self.render_limits(limits, width, window, cx);
+                (main, TitleBar::Shown)
             }
-            None => self.render_main(pane_style(), window, cx),
+            None => self.render_main(window, cx),
         };
         // The sidebar opens and shuts between its rail and its open width,
         // or over the page, from nothing; the right panel stays drawn until
@@ -4931,8 +4936,8 @@ impl Render for RhoApp {
         let line = match fits {
             Room::Page => {
                 let sidebar = sidebar_is_drawn.then_some(sidebar);
-                line.child(main)
-                    .children(self.render_over(sidebar, panel, cx))
+                let over = self.render_over(title_bar, sidebar, panel, cx);
+                line.child(main).children(over)
             }
             Room::Sides => Self::follow_edges(line, cx)
                 .child(sidebar)

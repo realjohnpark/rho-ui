@@ -3597,10 +3597,10 @@ impl SessionView {
             .label(label)
     }
 
-    /// How the session shares a phone's page; `None` in any other window.
-    fn page(&mut self, window: &Window, cx: &App) -> Option<Page> {
+    /// What the user writes in, as the window has the keyboard now.
+    fn writing(&self, window: &Window, cx: &App) -> Option<Writes> {
         let card = self.card.as_ref().map(|(card, _)| card.read(cx));
-        self.writes = if card.is_some_and(|card| card.writes(window, cx)) {
+        if card.is_some_and(|card| card.writes(window, cx)) {
             Some(Writes::Answer)
         } else if (self.find.as_ref()).is_some_and(|find| find.has_keyboard(window, cx)) {
             Some(Writes::Find)
@@ -3608,9 +3608,23 @@ impl SessionView {
             None
         } else {
             phone::writes_message(self.writes, &self.focus, window, cx)
-        };
-        let page = Page::of(window, self.writes)?;
-        Some(if card.is_some() { page.asking() } else { page })
+        }
+    }
+
+    /// How the session shares a phone's page where the user `writes`; `None`
+    /// in any other window.
+    fn page(&self, writes: Option<Writes>, window: &Window) -> Option<Page> {
+        let page = Page::of(window, writes)?;
+        Some(if self.card.is_some() {
+            page.asking()
+        } else {
+            page
+        })
+    }
+
+    /// Whether its next draw has a title bar.
+    pub(crate) fn title_bar(&self, window: &Window, cx: &App) -> phone::TitleBar {
+        phone::TitleBar::on(self.page(self.writing(window, cx), window))
     }
 
     /// Errors, approvals and the composer, under the transcript. A
@@ -4375,12 +4389,13 @@ impl Render for SessionView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let drawn = self.loading.drawn(&self.session).unwrap_or_default();
         self.transcript.follow_keyboard(drawn, window, cx);
-        let page = self.page(window, cx);
+        self.writes = self.writing(window, cx);
+        let page = self.page(self.writes, window);
         if let Some((card, _)) = &self.card {
             let shape = page.map_or_default(Page::card);
             card.update(cx, |card, _| card.set_shape(shape));
         }
-        let cramped = page.is_some_and(Page::is_cramped);
+        let title_bar = phone::TitleBar::on(page);
         v_flex()
             .id("session-view")
             .test_support()
@@ -4443,9 +4458,10 @@ impl Render for SessionView {
             }))
             .size_full()
             // A side chat's tab names it.
-            .when(!self.is_side() && !cramped, |this| {
-                this.child(self.render_title_bar(cx))
-            })
+            .when(
+                !self.is_side() && title_bar == phone::TitleBar::Shown,
+                |this| this.child(self.render_title_bar(cx)),
+            )
             .children(self.find.as_ref().map(|bar| {
                 let progress = self.find_progress(cx);
                 bar.render(self.transcript.found(), progress, window, cx)
