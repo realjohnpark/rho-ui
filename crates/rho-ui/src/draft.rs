@@ -70,10 +70,11 @@ use gpui_kit::component::{
     input::InputEvent,
     v_flex, ActiveTheme as _, Icon, Sizable as _, WindowExt as _,
 };
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, rems, AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
     Focusable as _, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    SharedString, StatefulInteractiveElement as _, Styled, Subscription, Window,
 };
 use rho_ui_core::{
     Attached, Capability, Checkout, Daemon, DaemonError, HookTrust, Kind, ModelRef, OpenWith,
@@ -103,6 +104,7 @@ use crate::{
     title_bar::TitleBar,
     unsent::Message,
     view_focus::ViewFocus,
+    window_fit::{self, Room},
     workspaces::{reads_here, WorkspaceRef, Workspaces},
 };
 
@@ -110,6 +112,9 @@ use crate::{
 /// 16 px rem, as the approved New session mock draws it, between Kit's
 /// `text_2xl` (1.5) and `text_3xl` (1.875).
 const HEADLINE_REMS: f32 = 1.625;
+
+/// The same on a phone's page too short for that.
+const SHORT_HEADLINE_REMS: f32 = 1.125;
 
 /// How far up from the middle the page's question and composer sit, in
 /// rems: the approved mock's 6 rem of padding under them, a little above
@@ -1796,7 +1801,7 @@ impl DraftView {
 }
 
 impl Render for DraftView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let view = cx.entity().downgrade();
         let mode = if self.has_prompt() {
             ComposerMode::Send
@@ -1867,7 +1872,7 @@ impl Render for DraftView {
         if let Some(settings) = &settings {
             composer = composer.trailing(SessionSettings::render_panel_button(settings, cx));
         }
-        self.render_page(composer, settings.as_ref(), above, cx)
+        self.render_page(composer, settings.as_ref(), above, window, cx)
             .into_any_element()
     }
 }
@@ -1875,12 +1880,14 @@ impl Render for DraftView {
 impl DraftView {
     /// The draft's page: the question over the composer, with its way out
     /// under it, mid-page, and the quiet row under the composer. A lead's
-    /// question names its picks.
+    /// question names its picks. A phone's page scrolls, and one too short
+    /// for all of it keeps to the composer.
     fn render_page(
         &self,
         composer: Composer,
         settings: Option<&Entity<SessionSettings>>,
         above: Vec<AnyElement>,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let own = self.workspace.as_ref().map(|workspace| workspace.read(cx));
@@ -1929,6 +1936,8 @@ impl DraftView {
                 .px_2()
                 .child(problem_line("draft-machine-note", note, cx))
         });
+        let (room, short) = (Room::of(window), window_fit::is_short(window));
+        let question = Self::question(headline, way_out, window);
         v_flex()
             .id("draft-view")
             .test_support()
@@ -1939,20 +1948,31 @@ impl DraftView {
             .child(title_bar)
             .child(
                 v_flex()
+                    .id("draft-page")
                     .flex_1()
                     .min_h_0()
-                    .justify_center()
                     .w_full()
                     .p_4()
-                    .pb(rems(PAGE_LIFT_REMS))
-                    .child(crate::brand::landscape(cx))
+                    .map(|page| match room {
+                        Room::Sides => page.justify_center(),
+                        Room::Page => page.overflow_y_scroll(),
+                    })
+                    .map(|page| {
+                        if short {
+                            page.py_1().child(div().flex_1())
+                        } else {
+                            page.pb(rems(PAGE_LIFT_REMS))
+                                .child(crate::brand::landscape(cx))
+                        }
+                    })
                     .child(
                         v_flex()
+                            .when(room == Room::Page, Styled::flex_shrink_0)
                             .w_full()
                             .max_w(CONTENT_WIDTH)
                             .mx_auto()
                             .gap(space::SIBLING)
-                            .child(Self::question(headline, way_out))
+                            .children(question)
                             .children(above)
                             .child(composer)
                             .child(
@@ -1969,22 +1989,31 @@ impl DraftView {
             )
     }
 
-    fn question(headline: String, way_out: Button) -> impl IntoElement {
-        v_flex()
-            .items_center()
-            .gap_1()
-            .pb_4()
-            .child(
+    /// The question, with its way out under it, or in a phone's short page
+    /// smaller and on its line. A strip of a page has no room for either.
+    fn question(headline: String, way_out: Button, window: &Window) -> Option<impl IntoElement> {
+        let (line, size) = if window_fit::is_short(window) {
+            if window_fit::is_strip(window) {
+                return None;
+            }
+            let line = h_flex().flex_wrap().justify_center().gap_x_3();
+            (line, SHORT_HEADLINE_REMS)
+        } else {
+            (v_flex().items_center().gap_1().pb_4(), HEADLINE_REMS)
+        };
+        Some(
+            line.child(
                 div()
                     .id("draft-headline")
                     .test_support()
                     .aria_label(SharedString::from(headline.clone()))
-                    .text_size(rems(HEADLINE_REMS))
+                    .text_size(rems(size))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_center()
                     .child(headline),
             )
-            .child(way_out)
+            .child(way_out),
+        )
     }
 
     /// The way out under the page's question: to No project from a
