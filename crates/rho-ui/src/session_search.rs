@@ -165,11 +165,11 @@ pub(crate) fn open(
             state.update(cx, |state, cx| state.focus(window, cx));
         }
         let view = view.clone();
-        dialog
+        let dialog = dialog
             .entrance(DialogEntrance::Fade)
             .w(window.rem_size() * WIDTH_REMS)
-            .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .p_0();
+        crate::confirm::holding(dialog, move || view.clone())
     });
     Some(palette)
 }
