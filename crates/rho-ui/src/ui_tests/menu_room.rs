@@ -1,6 +1,7 @@
 //! Menus and pickers in a window shorter than they are, a phone's under its
 //! keyboard.
 
+use gpui_kit::{point, InputEvent as _, ScrollDelta, ScrollEvent};
 use rho_ui_core::fake_daemon::export::Exports;
 
 use super::*;
@@ -74,9 +75,21 @@ fn the_model_picker_fits_a_short_window() {
     scale_window(&mut ui, 100, STRIP);
     shots(&mut ui, "strip");
     assert!(is_whole(&mut ui, "config-panel-content"));
-    ui.act(|window, _| {
-        let panel = window.find("config-panel-content").bounds();
-        let model = window.find("model-fake/small").bounds();
-        assert!(panel.contains(&model.center()), "no room for a model");
+    // The headings may take the rows there is room for, and the model found
+    // scroll in under them.
+    ui.act(|window, cx| window.input("small", cx));
+    ui.settle();
+    let panel = ui.bounds_of("config-panel-content");
+    ui.act(|window, cx| {
+        let down = ScrollEvent {
+            position: panel.center() + point(px(0.), px(20.)),
+            delta: ScrollDelta::Pixels(point(px(0.), px(-1000.))),
+            ..Default::default()
+        };
+        window.dispatch_event(down.to_platform_input(), cx);
     });
+    ui.settle();
+    shots(&mut ui, "strip-end");
+    let model = ui.bounds_of("model-fake/small");
+    assert_eq!(panel.intersect(&model), model, "no room for a model");
 }

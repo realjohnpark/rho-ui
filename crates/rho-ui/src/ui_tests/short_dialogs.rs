@@ -58,8 +58,9 @@ fn a_form_scrolls_to_its_buttons_in_a_short_window() {
     scale_window(&mut ui, 100, SHORT);
     configured::reveal(&mut ui, "hooks-add");
     ui.click("hooks-add");
+    // The field may be under the window's end.
     ui.wait_until("the form", |window, _, _| {
-        is_visible(window, "hooks-command")
+        window.try_find("hooks-command").is_some()
     });
     ui.settle();
     shots(&mut ui, "form");

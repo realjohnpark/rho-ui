@@ -2,7 +2,10 @@
 
 use gpui_kit::point;
 
-use super::{history::tap, *};
+use super::{
+    history::{tap, tap_at},
+    *,
+};
 use crate::design::FINGER;
 
 const PHONE: (f32, f32) = (390., 844.);
@@ -73,7 +76,7 @@ fn a_tap_on_a_phones_page_shows_what_hovering_would() {
     assert!(takes_finger, "a finger hits {button:?}");
     // At its upper edge, over the text's last line.
     let edge = point(button.center().x, button.top() + px(4.));
-    ui.act(|window, cx| window.drag(edge, edge, cx));
+    tap_at(&mut ui, edge);
     let copied = (ui.cx).update(|cx| cx.read_from_clipboard().and_then(|item| item.text()));
     let Entry::Agent(reply) = &entries[ix] else {
         unreachable!("it is a reply");
