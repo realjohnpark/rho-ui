@@ -996,10 +996,10 @@ impl InputCard {
         let row = div().capture_key_down(move |event, window, cx| {
             handle_key_down(&keys, event, window, cx);
         });
-        let actions = QuestionnaireActions::new(state)
+        // Together on a line of their own in a small phone's card.
+        let moves = h_flex()
+            .ml_auto()
             .gap(space::SIBLING)
-            .children(self.buttons(std::slice::from_ref(decline), Emphasis::None, cx))
-            .child(div().flex_1())
             .when(navigation.is_previous_visible(), |this| {
                 let previous = QuestionnairePrevious::new(state)
                     .with_size(TOOL)
@@ -1019,6 +1019,11 @@ impl InputCard {
                 let submit = QuestionnaireSubmit::new(state).with_size(TOOL).touch_area();
                 this.child(action("questions-submit", submit))
             });
+        let actions = QuestionnaireActions::new(state)
+            .flex_wrap()
+            .gap(space::SIBLING)
+            .children(self.buttons(std::slice::from_ref(decline), Emphasis::None, cx))
+            .child(moves);
         row.child(actions).into_any_element()
     }
 
@@ -1382,12 +1387,12 @@ impl Render for InputCard {
         // to the agent going on without them, stay put while the middle
         // scrolls.
         let pinned = |element: AnyElement| div().flex_shrink_0().px_3().child(element);
+        let gap = if cramped { space::PART } else { space::SIBLING };
         v_flex()
             .id("input-card")
             .test_support()
             // Named, so a screen reader reads the whole request, command and
             // all, as the card takes the keyboard.
-        let gap = if cramped { space::PART } else { space::SIBLING };
             .role(Role::Group)
             .aria_label(self.request.title().to_owned())
             .track_focus(&self.focus_handle)

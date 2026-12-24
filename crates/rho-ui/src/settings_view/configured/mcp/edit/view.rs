@@ -7,6 +7,7 @@ use gpui_kit::component::{
     button::ButtonVariants as _,
     dialog::DialogFooter,
     form::{field, h_form, Field},
+    h_flex,
     input::Input,
     tab::{Tab, TabBar},
     v_flex, ActiveTheme as _, Disableable as _,
@@ -193,19 +194,10 @@ impl ServerForm {
             McpSave::Add if self.signs_in() => "Add and sign in",
             McpSave::Add => "Add server",
         };
-        DialogFooter::new()
-            .child(
-                Button::new("mcp-test")
-                    .outline()
-                    .icon(Lucide::Play)
-                    .label("Test connection")
-                    .loading(testing)
-                    .disabled(saving || testing)
-                    .on_click(move |_, _, cx| {
-                        let _ = test.update(cx, ServerForm::test_connection);
-                    }),
-            )
-            .child(div().flex_1())
+        // Together on a line of their own in a phone's narrow form.
+        let end = h_flex()
+            .ml_auto()
+            .gap_2()
             .child(
                 Button::new("mcp-cancel")
                     .outline()
@@ -223,7 +215,22 @@ impl ServerForm {
                     .on_click(move |_, window, cx| {
                         let _ = submit.update(cx, |this, cx| this.submit(window, cx));
                     }),
+            );
+        DialogFooter::new()
+            .flex_wrap()
+            .justify_start()
+            .child(
+                Button::new("mcp-test")
+                    .outline()
+                    .icon(Lucide::Play)
+                    .label("Test connection")
+                    .loading(testing)
+                    .disabled(saving || testing)
+                    .on_click(move |_, _, cx| {
+                        let _ = test.update(cx, ServerForm::test_connection);
+                    }),
             )
+            .child(end)
     }
 }
 
