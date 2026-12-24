@@ -134,7 +134,7 @@ impl ProjectPicker {
             // Kit's search field draws its spinner, or with text its own
             // ×, where the window's × sits: one at a time.
             let quiet = picker.read(cx).quiet_search(cx);
-            dialog
+            let dialog = dialog
                 .entrance(DialogEntrance::Fade)
                 .w(window.rem_size() * WINDOW_REMS)
                 .p_0()
@@ -142,8 +142,8 @@ impl ProjectPicker {
                 // Escape, or a click outside.
                 .on_close(move |_, _, cx| {
                     let _ = closed.update(cx, ProjectPicker::dismissed);
-                })
-                .content(move |this, _, _| this.child(content.clone()))
+                });
+            crate::confirm::holding(dialog, move || content.clone())
         });
     }
 

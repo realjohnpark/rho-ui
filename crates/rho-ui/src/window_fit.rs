@@ -142,6 +142,27 @@ pub(crate) fn over_width(most: f32, window: &Window) -> Rems {
     rems((room / window.rem_size()).min(most))
 }
 
+/// The height of a page a phone held on its side has, or upright above its
+/// keyboard's tallest: too little for what is laid out for a taller one.
+const SHORT: Rems = Rems(24.);
+
+/// The most a phone's keyboard leaves of a page held on its side.
+const STRIP: Rems = Rems(14.);
+
+/// Whether `window` is a phone's page too short for a dialog beside its own
+/// margins, or for a page with room around what it is for.
+pub(crate) fn is_short(window: &Window) -> bool {
+    Room::of(window) == Room::Page
+        && window.viewport_size().height < SHORT.to_pixels(window.rem_size())
+}
+
+/// Whether a phone's keyboard leaves `window` a strip: room for what is typed
+/// in, or for a question and its buttons, and nothing around them.
+pub(crate) fn is_strip(window: &Window) -> bool {
+    Room::of(window) == Room::Page
+        && window.viewport_size().height < STRIP.to_pixels(window.rem_size())
+}
+
 /// Keeps Kit's notices, all of them, as wide as they fit in `window`, whose
 /// width they don't follow themselves.
 pub(crate) fn fit_notices(window: &Window, cx: &mut App) {
