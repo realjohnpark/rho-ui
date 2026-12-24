@@ -95,8 +95,9 @@ use crate::{
     rho_install::{render_install, Installs},
     row_keys::{self, RowCursor},
     session_list::{
-        DraftRow, Family, Fold, Item, JobSession, LiveSession, Named, RemoteSession, Row,
-        SavedSession, Section, SectionLine, SessionList, StartedBy, Status, SHELF_PAGE,
+        Change, DraftRow, Family, Fold, Item, JobSession, LiveSession, Named, Outcome,
+        RemoteSession, Row, SavedSession, Section, SectionLine, SessionList, StartedBy, Status,
+        SHELF_PAGE,
     },
     settings::{self, Settings},
     shelf::{self, Shelf},
@@ -813,9 +814,25 @@ impl SidebarView {
     /// `machine`'s daemon refused to list its saved sessions: see
     /// [`SessionList::list_refused`].
     pub(crate) fn list_refused(&mut self, machine: &MachineId, cx: &mut Context<'_, Self>) {
-        if self.list.list_refused(machine) {
-            self.rebuild(cx);
-        }
+        self.list.list_refused(machine);
+        self.rebuild(cx);
+    }
+
+    /// `machine`'s saved sessions are asked for now: see
+    /// [`SessionList::list_asked`].
+    pub(crate) fn list_asked(&mut self, machine: &MachineId) {
+        self.list.list_asked(machine);
+    }
+
+    /// Session `id`'s `change` goes to its daemon now: see
+    /// [`SessionList::saving`].
+    pub(crate) fn saving(&mut self, id: &SessionKey, change: Change) {
+        self.list.saving(id, change);
+    }
+
+    /// Its daemon answered that: see [`SessionList::change_saved`].
+    pub(crate) fn change_saved(&mut self, id: &SessionKey, change: Change, outcome: Outcome) {
+        self.list.change_saved(id, change, outcome);
     }
 
     /// `machine` connects anew: see [`SessionList::jobs_unheard`].
@@ -2149,6 +2166,7 @@ impl SidebarView {
                 match self.machines.read(cx).listings() {
                     Listings::Connecting => "Connecting…",
                     Listings::Loading => "Loading sessions…",
+                    Listings::In if self.list.waits_for_list() => "Loading sessions…",
                     Listings::In => "No sessions yet",
                     Listings::Missing => "",
                 }

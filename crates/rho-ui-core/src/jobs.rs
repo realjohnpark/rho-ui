@@ -31,7 +31,9 @@ use crate::{
 #[derive(Clone, Debug, Default)]
 pub struct Jobs {
     /// The sessions with work under way, whichever client started them,
-    /// and the subagents whose ended runs the daemon still lists.
+    /// the subagents whose ended runs the daemon still lists, and the
+    /// started sessions at rest that started one of them
+    /// ([`JobActivity::Resting`]).
     pub active: Vec<Job>,
     /// What each child session in the listing is to the session that
     /// started it, at work or at rest: a session at rest has no
@@ -54,7 +56,9 @@ impl Jobs {
     /// show the session at rest until the next one shows that turn.
     pub(crate) fn from_list(jobs: Vec<JobSummary>, background: &[ListedSessionBackground]) -> Self {
         let mut children = HashMap::new();
-        let active = Job::from_list(&jobs, &awaiting(background), &mut children);
+        let mut active = Job::from_list(&jobs, &awaiting(background), &mut children);
+        let resting = resting_starters(&jobs, &active, &children);
+        active.extend(resting);
         Self {
             active,
             children,
@@ -161,6 +165,9 @@ pub enum JobActivity {
     /// Its open requests are all questions a session holds, which answers
     /// them or passes them on ([`crate::InputRequest::holder`]).
     Asking,
+    /// No work of it runs, but a session it started, or one that started in
+    /// turn, is among [`Jobs::active`], which its row holds.
+    Resting,
     /// No turn runs, but background work a turn started still does: a
     /// subagent or workflow run the job list shows, or work the session's
     /// background list says it waits on, such as a task process.
@@ -441,6 +448,53 @@ impl Job {
                 .collect(),
         })
     }
+}
+
+/// The sessions at rest over those of `active` in `jobs`, a whole listing,
+/// whose own jobs say what they are (`children`): a started session's names
+/// its agent and title. A job of a session a client started says neither.
+fn resting_starters(
+    jobs: &[JobSummary],
+    active: &[Job],
+    children: &HashMap<SessionId, Child>,
+) -> Vec<Job> {
+    let mut placed: HashSet<&SessionId> = active.iter().map(Job::session).collect();
+    let mut resting = Vec::new();
+    for job in active {
+        let mut next = job.parent();
+        while let Some(id) = next.filter(|id| placed.insert(id)) {
+            let Some(child) = children.get(id) else { break };
+            let own = jobs.iter().rfind(|job| {
+                let session = job.session.as_ref();
+                job.child.is_some()
+                    && session.is_some_and(|session| session.as_str() == id.as_str())
+            });
+            let Some((own, title)) = own.and_then(|own| Some((own, title_of(own)?))) else {
+                break;
+            };
+            if child.kind().is_none() {
+                break;
+            }
+            next = child.starter.as_ref();
+            resting.push(Job {
+                session: id.clone(),
+                cwd: own.workspace.clone(),
+                title: Some(title),
+                activity: JobActivity::Resting,
+                turn_elapsed: None,
+                parent: next.cloned(),
+                parent_address: own.parent_address.clone(),
+                started_by_machine: own.started_by_machine.clone(),
+                runtime: (own.child.as_ref())
+                    .and_then(|child| child.engine)
+                    .and_then(Runtime::from_wire),
+                updated: i64::try_from(own.updated_at).unwrap_or(i64::MAX),
+                waits_since: None,
+                person_requests: Vec::new(),
+            });
+        }
+    }
+    resting
 }
 
 /// The session of the nearest job up `job`'s parents in `by_id`, a whole
@@ -987,6 +1041,52 @@ mod tests {
                 ("s-by-sub".to_owned(), lead),
                 ("s-orphan".to_owned(), None),
                 ("s-looped".to_owned(), None),
+            ]
+        );
+    }
+
+    /// A started session at rest is listed for the ones under it at work,
+    /// as its own job names its agent, title and starter, up to one a client started,
+    /// whose job doesn't.
+    #[test]
+    fn a_starter_at_rest_is_listed_for_the_sessions_at_work_under_it() {
+        let started = |id: &str, state: &str, parent: &str| {
+            let mut job = summary(id, "session", state, Some(parent), &json!(null));
+            job.child = serde_json::from_value(
+                json!({"role": "started", "agent": "orchestrator", "title": id}),
+            )
+            .expect("a valid child");
+            job
+        };
+        // The orchestrator's starter is on another machine too.
+        let far = SessionAddress::new(
+            rho_protocol::DaemonId::new("00000000-0000-4000-8000-000000000001").expect("a UUID"),
+            rho_protocol::SessionId::new("far"),
+        );
+        let mut orch = started("orch", "completed", "lead");
+        orch.parent_address = Some(far.clone());
+        let jobs = vec![
+            summary("lead", "session", "completed", None, &json!(null)),
+            orch,
+            started("worker", "running", "orch"),
+            started("other", "completed", "lead"),
+        ];
+        let active = Jobs::from_list(jobs, &[]).active;
+        assert_eq!(active[1].parent_address(), Some(&far));
+        let listed: Vec<_> = active
+            .iter()
+            .map(|job| {
+                let parent = job.parent().map(|id| id.as_str().to_owned());
+                (job.session().as_str().to_owned(), parent, job.activity())
+            })
+            .collect();
+        let row =
+            |id: &str, parent: &str, activity| (id.to_owned(), Some(parent.to_owned()), activity);
+        assert_eq!(
+            listed,
+            [
+                row("s-worker", "s-orch", JobActivity::Working),
+                row("s-orch", "s-lead", JobActivity::Resting),
             ]
         );
     }

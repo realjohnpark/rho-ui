@@ -20,10 +20,16 @@ pub(crate) const RELIST: Duration = Duration::from_secs(60);
 /// however long the list.
 const RELIST_PER_SESSION: Duration = Duration::from_millis(60);
 
-/// How many times as long as a read took the next one waits: over a slow
-/// link, or from a busy daemon, reading takes at most a hundredth of the
-/// time.
+/// How many times as long as a read took the next one waits, up to
+/// [`RELIST_AFTER_SLOW`]: over a slow link, or from a busy daemon, reading
+/// takes about a hundredth of the time.
 const RELIST_PER_READ: u32 = 100;
+
+/// The longest a slow read makes the next one wait: how long another
+/// client's rename, pin or settling may go unseen here. The list's length
+/// alone bounds what the reads cost a data plan ([`RELIST_PER_SESSION`]),
+/// and one read at a time is all a daemon ever has to answer.
+const RELIST_AFTER_SLOW: Duration = Duration::from_mins(10);
 
 /// How long after a read that listed `sessions` and `took` so long the next
 /// one comes, while the window can be seen.
@@ -31,14 +37,14 @@ pub(super) fn relist_after(sessions: usize, took: Duration) -> Duration {
     let sessions = u32::try_from(sessions).unwrap_or(u32::MAX);
     RELIST
         .max(RELIST_PER_SESSION.saturating_mul(sessions))
-        .max(took.saturating_mul(RELIST_PER_READ))
+        .max(took.saturating_mul(RELIST_PER_READ).min(RELIST_AFTER_SLOW))
 }
 
 impl RhoApp {
     /// The window can be seen now, or can't, as while it is minimized or
     /// its page's tab is in the background: until it can, time alone has no
     /// list read. A change of the daemon's work still does
-    /// ([`Self::sessions_changed`]): a session it just began says Done, and
+    /// ([`Self::refresh_sessions`]): a session it just began says Done, and
     /// notifies, only once listed.
     pub(crate) fn set_visibility(
         &mut self,
@@ -76,7 +82,7 @@ impl RhoApp {
         }
     }
 
-    /// Whether a read of some machine's sessions is under way, or comes with
+    /// Whether a read of some machine's sessions is under way, or may come with
     /// the first listing of its jobs, for UI tests.
     #[cfg(test)]
     pub(crate) fn reads_sessions(&self) -> bool {

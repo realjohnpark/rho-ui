@@ -350,6 +350,7 @@ fn heard_row(id: SessionKey, element_id: Arc<str>, remote: &RemoteSession) -> Ro
         family: Family::Top(FamilyMarks::default()),
         apart: None,
         kind: Kind::Session,
+        kind_known: false,
         runtime: None,
         asks: Vec::new(),
     }

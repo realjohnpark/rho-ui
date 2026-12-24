@@ -6234,11 +6234,9 @@ fn a_turn_finished_in_the_background_notifies_and_opens_on_a_click() {
             ..Machines::default()
         },
     );
-    ui.wait_until("the box's job at work", |window, _, _| {
-        window
-            .try_find("session-box-tui-1-busy")
-            .and_then(|status| status.label().map(|label| label.starts_with("Working")))
-            .unwrap_or(false)
+    let key = SessionKey::new(MachineId::remote("box"), TUI_SESSION.into());
+    ui.wait_until("the box's job at work", |_, cx, app| {
+        app.listed_busy(&key, cx)
     });
     ui.blur();
     ui.send_on(remote_target.clone(), TUI_SESSION, "wrap up", Send::Steer);
@@ -6249,12 +6247,12 @@ fn a_turn_finished_in_the_background_notifies_and_opens_on_a_click() {
         |ui| {
             ui.cx.advance_clock(rho_ui_core::JobFeed::POLL);
             ui.frame();
-            ui.cx
-                .update_window(ui.window, |_, window, _| {
-                    is_visible(window, "session-box-tui-1")
-                        && !is_visible(window, "session-box-tui-1-busy")
-                })
-                .expect("window is open")
+            let app = ui.app.clone();
+            ui.cx.update(|cx| {
+                let app = app.read(cx);
+                let mut rows = app.listed_sessions(cx).into_iter();
+                rows.any(|(id, _)| id == key) && !app.listed_busy(&key, cx)
+            })
         },
         Harness::labels_seen,
     );

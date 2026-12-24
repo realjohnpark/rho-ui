@@ -736,7 +736,8 @@ mod tests {
         assert_eq!(list.only_request(&id("lead")), Some(&id("w3")));
 
         // Write's turn ends off screen while Test works: the line counts
-        // both, and Done ranks the family over Other at rest.
+        // both, and Done ranks the family over Other at rest. The third,
+        // answered elsewhere, stays until a list can say whether it lasts.
         let testing = || job("w2", JobActivity::Working, None);
         list.set_last_turns(&here(), ended(&["w1"]));
         list.set_jobs(&here(), vec![testing()], TurnInstant::now(), 12);
@@ -745,7 +746,7 @@ mod tests {
         assert_eq!(
             list.agent_counts(&id("lead")),
             Some(Counts {
-                agents: 2,
+                agents: 3,
                 working: 1,
                 done: 1,
                 ..Counts::default()

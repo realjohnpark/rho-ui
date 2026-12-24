@@ -115,7 +115,7 @@ use crate::{
         OpenSurface, PanelLayout, PanelRequest, ResizeRightPanel, RightPanel, Surface,
         TerminalShortcut, MIN_PANE_REMS,
     },
-    session_list::{DraftRow, LiveSession},
+    session_list::{Change, DraftRow, LiveSession, Outcome},
     session_search::{self, OpenHit},
     session_view::{Initial, Link, SessionEvent, SessionView},
     settings::{Appearance, Settings},
@@ -306,8 +306,8 @@ struct Connection {
     /// an open session told of, may have moved it on.
     listed: Option<SessionListing>,
     /// How many renames and marks made here its daemon hasn't answered.
-    /// The sidebar shows them already, and a list read meanwhile may not:
-    /// none is read until the last is answered.
+    /// The sidebar shows them already, and a list asked for meanwhile may
+    /// not: none is until the last is answered.
     saving: usize,
     /// The sessions a draft's first message starts in a new worktree or
     /// folder, held from their attach until a view takes them or they are
@@ -1418,13 +1418,18 @@ impl RhoApp {
         if same {
             return false;
         }
+        let first = connection.jobs.is_none();
         connection.jobs = Some(active.to_vec());
         connection.children.clone_from(&jobs.children);
         self.sidebar.update(cx, |sidebar, cx| {
             sidebar.set_jobs(machine, active, &jobs.children, cx);
         });
         self.prs.update(cx, |prs, cx| prs.work_changed(machine, cx));
-        self.sessions_changed(machine, cx);
+        if first {
+            self.first_jobs(machine, cx);
+        } else {
+            self.refresh_sessions(machine, cx);
+        }
         true
     }
 
@@ -1591,7 +1596,7 @@ impl RhoApp {
                         .update(cx, |prs, cx| prs.replaced(&session, set.clone(), cx));
                 }
                 // Its mark changed: the machine's sessions are listed
-                // again, in place of a list read before the change, as
+                // again, after a list being read as it changed, as
                 // whoever marked this session may have marked the sessions
                 // it started, which nothing here follows.
                 if update.mark_changed().is_some() {
@@ -2191,34 +2196,47 @@ impl RhoApp {
         self.refresh_sessions(&id.machine, cx);
     }
 
-    /// Reads `machine`'s saved sessions again, now that its daemon's work
-    /// changed them. A read under way goes on, and another follows it:
-    /// starting over at each change, a busy daemon's list would never land,
-    /// and the sessions its leads started would each stand on their own.
-    fn sessions_changed(&mut self, machine: &MachineId, cx: &mut Context<'_, Self>) {
-        if let Some(connection) = self.connection_mut(machine) {
-            connection.listed = None;
-            if connection.sessions_read != SessionsRead::Idle {
-                connection.sessions_read = SessionsRead::Outdated;
-                return;
-            }
-        }
-        self.refresh_sessions(machine, cx);
-    }
-
-    /// Reads `machine`'s saved sessions in the background, in place of a
-    /// read under way, which may show them as they were before a change the
-    /// user made. For a change the daemon's work made, see
-    /// [`Self::sessions_changed`]. While changes made here are being saved,
-    /// the read waits for the last ([`Self::saved`]).
+    /// Reads `machine`'s saved sessions again in the background, as what its
+    /// daemon has of them changed. A read under way goes on, and another
+    /// follows it: dropped, it would leave the daemon to finish it for
+    /// nothing, and a busy daemon's list would never land. While changes
+    /// made here are being saved, the read waits for the last
+    /// ([`Self::saved`]).
     fn refresh_sessions(&mut self, machine: &MachineId, cx: &mut Context<'_, Self>) {
         let Some(connection) = self.connection_mut(machine) else {
             return;
         };
         connection.listed = None;
-        if connection.saving == 0 {
+        if connection.sessions_read != SessionsRead::Idle {
+            connection.sessions_read = SessionsRead::Outdated;
+        } else if connection.saving == 0 {
             self.read_sessions(machine, cx);
         }
+    }
+
+    /// `machine`'s jobs came for the first time since it connected, which
+    /// says nothing changed since its list was asked for. That list is read
+    /// again only if it lacks a session they name
+    /// ([`Self::next_sessions_read`]).
+    fn first_jobs(&mut self, machine: &MachineId, cx: &mut Context<'_, Self>) {
+        let wants_list = self.sidebar.read(cx).list().wants_list(machine);
+        let Some(connection) = self.connection_mut(machine) else {
+            return;
+        };
+        connection.listed = None;
+        if wants_list && connection.sessions_read == SessionsRead::Idle {
+            self.refresh_sessions(machine, cx);
+        }
+    }
+
+    /// `machine`'s saved sessions are asked for now: the answer has what
+    /// changed until now.
+    fn sessions_asked(&mut self, machine: &MachineId, cx: &mut Context<'_, Self>) {
+        if let Some(connection) = self.connection_mut(machine) {
+            connection.sessions_read = SessionsRead::Reading;
+        }
+        self.sidebar
+            .update(cx, |sidebar, _| sidebar.list_asked(machine));
     }
 
     /// Reads `machine`'s saved sessions, and again [`relist_after`] each
@@ -2233,17 +2251,16 @@ impl RhoApp {
         };
         let id = machine.clone();
         let task = cx.spawn(async move |this, cx| loop {
+            let asked = this.update(cx, |this, cx| this.sessions_asked(&id, cx));
+            if asked.is_err() {
+                return;
+            }
             // On the executor's clock, which tests move.
             let mut began = cx.background_executor().now();
             let mut result = daemon.list_sessions().await;
             if !matches!(result, Ok(_) | Err(DaemonError::Closed)) {
                 cx.background_executor().timer(SESSIONS_RETRY).await;
-                // This read has what changed until now.
-                let again = this.update(cx, |this, _| {
-                    if let Some(connection) = this.connection_mut(&id) {
-                        connection.sessions_read = SessionsRead::Reading;
-                    }
-                });
+                let again = this.update(cx, |this, cx| this.sessions_asked(&id, cx));
                 if again.is_err() {
                     return;
                 }
@@ -2255,7 +2272,6 @@ impl RhoApp {
                 this.listed_for_restore(&id, result.as_ref().ok())
             });
             let read = this.update(cx, |this, cx| {
-                let read = this.next_sessions_read(&id);
                 let (error, sessions) = match result {
                     Ok(listing) => {
                         let sessions = listing.sessions.len();
@@ -2263,7 +2279,12 @@ impl RhoApp {
                         (None, sessions)
                     }
                     // The event pump reports the connection's end.
-                    Err(DaemonError::Closed) => return None,
+                    Err(DaemonError::Closed) => {
+                        if let Some(connection) = this.connection_mut(&id) {
+                            connection.sessions_read = SessionsRead::Idle;
+                        }
+                        return None;
+                    }
                     Err(error) => {
                         this.sidebar
                             .update(cx, |sidebar, cx| sidebar.list_refused(&id, cx));
@@ -2271,7 +2292,10 @@ impl RhoApp {
                     }
                 };
                 this.set_listing_error(&id, Listing::Sessions, error, cx);
-                Some((read, relist_after(sessions, took)))
+                Some((
+                    this.next_sessions_read(&id, cx),
+                    relist_after(sessions, took),
+                ))
             });
             if let Ok(Some(pending)) = pending {
                 let _ = pending.window.update(cx, |_, window, cx| {
@@ -2285,12 +2309,11 @@ impl RhoApp {
                 continue;
             }
             cx.background_executor().timer(wait).await;
+            // A change being saved has the list read once it is.
             let reads = this.update(cx, |this, _| {
-                let visible = this.visibility.is_visible();
-                if let Some(connection) = this.connection_mut(&id).filter(|_| visible) {
-                    connection.sessions_read = SessionsRead::Reading;
-                }
-                visible
+                let connection = this.connection(&id);
+                let saved = connection.is_some_and(|connection| connection.saving == 0);
+                saved && this.visibility.is_visible()
             });
             if !matches!(reads, Ok(true)) {
                 return;
@@ -2321,14 +2344,24 @@ impl RhoApp {
             .update(cx, |sidebar, cx| sidebar.set_saved(machine, listing, cx));
     }
 
-    /// A change the user made to `machine`'s sessions is on its way to the
-    /// daemon: drops a read of them under way, whose list would put back
-    /// what the sidebar showed before, and holds further ones until
-    /// [`Self::saved`], given the connection's epoch, which this returns.
-    fn saving(&mut self, machine: &MachineId) -> Option<u64> {
+    /// The user made `change` to each of `ids`, sessions of `machine`, and
+    /// it is on its way to the daemon: it stands over the list of a read
+    /// under way, which may say what the sidebar showed before, and holds
+    /// further reads until [`Self::saved`], given the connection's epoch,
+    /// which this returns.
+    fn saving<'a>(
+        &mut self,
+        machine: &MachineId,
+        ids: impl IntoIterator<Item = &'a SessionKey>,
+        change: Change,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<u64> {
+        self.sidebar.update(cx, |sidebar, _| {
+            for id in ids {
+                sidebar.saving(id, change);
+            }
+        });
         let connection = self.connection_mut(machine)?;
-        connection.sessions_task = Task::ready(());
-        connection.sessions_read = SessionsRead::Idle;
         connection.saving += 1;
         Some(connection.epoch)
     }
@@ -2347,14 +2380,21 @@ impl RhoApp {
     }
 
     /// Moves on from a read of `machine`'s saved sessions that ended: to
-    /// another if it was outdated, else to none.
-    fn next_sessions_read(&mut self, machine: &MachineId) -> SessionsRead {
+    /// another if it was outdated or lacks a session the jobs name, unless
+    /// a change being saved holds it back, else to none.
+    fn next_sessions_read(&mut self, machine: &MachineId, cx: &App) -> SessionsRead {
+        let wants_list = self.sidebar.read(cx).list().wants_list(machine);
         let Some(connection) = self.connection_mut(machine) else {
             return SessionsRead::Idle;
         };
-        connection.sessions_read = match connection.sessions_read {
-            SessionsRead::Outdated => SessionsRead::Reading,
-            SessionsRead::Idle | SessionsRead::Reading => SessionsRead::Idle,
+        let outdated = connection.sessions_read == SessionsRead::Outdated || wants_list;
+        connection.sessions_read = if outdated && connection.saving == 0 {
+            // It says what became of the sessions it is read for, though it
+            // may list the same.
+            connection.listed = None;
+            SessionsRead::Reading
+        } else {
+            SessionsRead::Idle
         };
         connection.sessions_read
     }
@@ -3368,10 +3408,14 @@ impl RhoApp {
             });
             return;
         };
-        let epoch = self.saving(&id.machine);
+        let epoch = self.saving(&id.machine, [&id], Change::Title, cx);
         cx.spawn_in(window, async move |this, cx| {
             let result = daemon.rename_session(&id.id, &title).await;
             let _ = this.update_in(cx, |this, window, cx| {
+                let outcome = Outcome::of(&result);
+                this.sidebar.update(cx, |sidebar, _| {
+                    sidebar.change_saved(&id, Change::Title, outcome);
+                });
                 if let Err(error) = result {
                     failure::tell("Couldn't rename the session", error.to_string(), window, cx);
                     // An open session's own title comes back over the new
@@ -3415,8 +3459,7 @@ impl RhoApp {
     /// each, one after another, then lists each machine's sessions again:
     /// the list holds each mark as the daemon stamped it, or, from the first
     /// the daemon refused on, the one the session had, and the user is told
-    /// why. A list still being read goes unanswered, as it would put back
-    /// the marks the sidebar shows these sessions without. A machine not
+    /// why. The marks stand over a list still being read. A machine not
     /// connected, the user is told, and the sidebar keeps the marks it had.
     fn mark_sessions(
         &mut self,
@@ -3453,17 +3496,25 @@ impl RhoApp {
             self.not_connected(machine, title, window, cx);
             return;
         };
-        let epoch = self.saving(machine);
+        let ids = marks.iter().map(|(id, _)| id);
+        let epoch = self.saving(machine, ids, Change::Mark, cx);
         let machine = machine.clone();
         cx.spawn_in(window, async move |this, cx| {
             let mut result = Ok(());
+            let mut outcomes = Vec::with_capacity(marks.len());
             for (id, mark) in marks {
-                result = daemon.mark_session(&id.id, mark).await;
-                if result.is_err() {
-                    break;
+                // None is sent after one the daemon refused.
+                if result.is_ok() {
+                    result = daemon.mark_session(&id.id, mark).await;
                 }
+                outcomes.push((id, Outcome::of(&result)));
             }
             let _ = this.update_in(cx, |this, window, cx| {
+                this.sidebar.update(cx, |sidebar, _| {
+                    for (id, outcome) in &outcomes {
+                        sidebar.change_saved(id, Change::Mark, *outcome);
+                    }
+                });
                 if let Err(error) = result {
                     failure::tell(title, error.to_string(), window, cx);
                 }
@@ -4192,7 +4243,7 @@ impl RhoApp {
                             .update(cx, |workspaces, cx| workspaces.read(&folders, cx));
                     }
                     if !view.read(cx).is_side() {
-                        this.sessions_changed(&view.read(cx).key().machine, cx);
+                        this.refresh_sessions(&view.read(cx).key().machine, cx);
                     }
                 }
                 SessionEvent::OpenSubagent { session, title } => {

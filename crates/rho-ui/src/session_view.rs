@@ -2586,10 +2586,12 @@ impl SessionView {
                 let prompt = Rc::unwrap_or_clone(prompt);
                 let id = this.session.id();
                 // Only a turn under way or waiting for a person refuses one.
+                let runs =
+                    |activity| !matches!(activity, JobActivity::Background | JobActivity::Resting);
                 let listed = jobs.is_ok_and(|jobs| {
                     jobs.active
                         .iter()
-                        .any(|job| job.session() == id && job.activity() != JobActivity::Background)
+                        .any(|job| job.session() == id && runs(job.activity()))
                 });
                 // The turn's events may have come in meanwhile.
                 if listed || this.session.has_turn_since(sent.after.as_ref()) {
