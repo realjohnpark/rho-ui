@@ -32,6 +32,7 @@ use super::{choice_menu, Availability, Change, MenuChoice, Picking, SessionSetti
 use crate::design::{space, CHROME, DISABLED_OPACITY};
 use crate::segmented;
 use crate::view_focus::StartWord;
+use crate::window_fit::{popup_room, Room as Fits};
 
 /// The width of the settings panel, which the list fills, when the window
 /// has room ([`content_width`]): ten rows of model names (Claude Fable 5.2,
@@ -55,6 +56,9 @@ const LIST_HEIGHT: Rems = Rems(22.);
 /// field and three rows. A window shorter still lets the panel cover its
 /// button rather than hide a bar.
 const LIST_LEAST: Rems = Rems(8.);
+
+/// The least the panel takes with [`LIST_LEAST`] and a bar over and under it.
+const PANEL_LEAST: Rems = Rems(14.);
 
 /// The gap Kit's popover leaves between its button and the panel, by
 /// default.
@@ -80,13 +84,20 @@ impl Room {
     /// The most the panel's content takes: the room above the button, less
     /// [`POPOVER_OFFSET`], the surface's padding, and what Kit's popup keeps
     /// clear at the window's top ([`kept_clear`]).
+    ///
+    /// On a phone's page too short for the panel there, the most is what the
+    /// whole page has room for, over the button.
     fn most_height(&self, window: &Window) -> Option<Pixels> {
+        let rem = window.rem_size();
+        let padding = (PANEL_INSET * 2.).to_pixels(rem);
         let top = self.button_top.get()?;
-        Some(
-            top - POPOVER_OFFSET.to_pixels(window.rem_size())
-                - (PANEL_INSET * 2.).to_pixels(window.rem_size())
-                - kept_clear(window).top,
-        )
+        let above = top - POPOVER_OFFSET.to_pixels(rem) - padding - kept_clear(window).top;
+        let short = Fits::of(window) == Fits::Page && above < PANEL_LEAST.to_pixels(rem);
+        Some(if short {
+            popup_room(window).height - padding
+        } else {
+            above
+        })
     }
 }
 
@@ -205,13 +216,21 @@ pub(super) fn render_panel(
             .map(|view| runtime_options::render_band(view, settings, window, cx)),
         _ => own_band(options, &panel.band, settings, width, window, cx),
     };
+    let most = panel.room.most_height(window);
+    // Under a phone's keyboard, which the search raised, the list alone.
+    let list_alone = Fits::of(window) == Fits::Page
+        && most.is_some_and(|most| most < PANEL_LEAST.to_pixels(window.rem_size()));
+    let least = if list_alone {
+        Rems::default()
+    } else {
+        LIST_LEAST
+    };
+    let (scope, band) = (scope.filter(|_| !list_alone), band.filter(|_| !list_alone));
     v_flex()
         .id("config-panel-content")
         .test_support()
         .w(width)
-        .when_some(panel.room.most_height(window), |this, most| {
-            this.max_h(most)
-        })
+        .when_some(most, Styled::max_h)
         .track_focus(&panel.focus)
         // A drag of a model group that drops anywhere but on another
         // group's label ends there: the groups fold as they were.
@@ -232,7 +251,7 @@ pub(super) fn render_panel(
         .children(scope)
         .child(
             // The one part that gives way to a short window.
-            div().h(LIST_HEIGHT).min_h(LIST_LEAST).child(
+            div().h(LIST_HEIGHT).min_h(least).child(
                 List::new(models).search_placeholder("Search models, providers or runtimes"),
             ),
         )

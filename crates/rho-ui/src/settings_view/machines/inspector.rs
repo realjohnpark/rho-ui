@@ -38,6 +38,7 @@ use crate::{
     design::{problem_line, space, TOOL},
     machine_icon::{MachineIcon, GROUPS},
     machines::{self, DaemonAction, KnownDaemons, MachineId, MachineStatus, Machines, Unreached},
+    menus::fit_popover,
     rho_install::{render_install, Offer},
     settings::{update, Settings},
     updates::UpdateRho,
@@ -268,11 +269,12 @@ impl SettingsView {
         let details = (detail.as_ref() != title).then(|| {
             Popover::new("machine-details")
                 .trigger(Button::new("show-details").ghost().small().label("Details"))
-                .content(move |_, _, _| {
-                    div()
+                .content(move |_, window, _| {
+                    let detail = div()
                         .max_w(rems(CONTROL_REMS))
                         .text_sm()
-                        .child(detail.clone())
+                        .child(detail.clone());
+                    fit_popover(detail, window)
                 })
         });
         let keys = matches!(
@@ -579,7 +581,7 @@ impl IconPicker {
             // Opens leftward from the field, inside the dialog.
             .anchor(Anchor::TopRight)
             .trigger(button)
-            .content(move |_, _, cx| icon_grid(&machine, icon, cx))
+            .content(move |_, window, cx| fit_popover(icon_grid(&machine, icon, cx), window))
     }
 }
 

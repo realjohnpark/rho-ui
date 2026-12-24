@@ -35,9 +35,9 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, rems, Anchor, AnyElement, App, Div, Entity, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, SharedString, Stateful, StatefulInteractiveElement as _,
-    Styled as _, Window,
+    div, rems, size, Anchor, AnyElement, App, Div, Entity, Hsla, InteractiveElement as _,
+    IntoElement, ParentElement as _, RenderOnce, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Window,
 };
 use rho_ui_core::{
     presentation, BackgroundId, BackgroundKind, BackgroundStatus, BackgroundWork, ProcessState,
@@ -48,6 +48,7 @@ pub(crate) use self::output::BackHandler;
 use self::output::OutputView;
 use self::processes::Processes;
 use crate::design::{space, CHROME, TOOL};
+use crate::window_fit::popover_list;
 
 /// How long a running process must have written nothing before its status
 /// says how long it has been quiet: as rho's terminal UI does
@@ -562,9 +563,10 @@ impl RenderOnce for BackgroundHistory {
                     .accessibility_label("Ended background work")
                     .tooltip("Ended background work"),
             )
-            .content(move |_, _, cx| {
+            .content(move |_, window, cx| {
+                let list = popover_list(size(28., 20.), 1.75, window);
                 v_flex()
-                    .w(rems(28.))
+                    .w(list.width)
                     .gap_2()
                     .child(
                         div()
@@ -577,7 +579,7 @@ impl RenderOnce for BackgroundHistory {
                         v_flex()
                             .id("background-history-list")
                             .test_support()
-                            .max_h(rems(20.))
+                            .max_h(list.height)
                             .overflow_y_scroll()
                             .gap_1()
                             .children(ended.render("background-ended", Nest::None, &on_open, cx)),

@@ -41,6 +41,7 @@ use crate::{
     folders::Typed,
     hang_point::HangPoint,
     machines::{MachineId, Place},
+    menus,
     project_picker::{project_row, ROW_REMS},
     project_stack::session_projects,
     projects::Projects,
@@ -419,13 +420,14 @@ impl AddedDirs {
     }
 
     /// The popover's list, projects and box, read from `this` as it is now.
-    fn render_content(this: &WeakEntity<Self>, cx: &App) -> AnyElement {
+    fn render_content(this: &WeakEntity<Self>, window: &Window, cx: &App) -> AnyElement {
         let Some(this_entity) = this.upgrade() else {
             return div().into_any_element();
         };
         let dirs = this_entity.read(cx);
-        v_flex()
+        let content = v_flex()
             .w(rems(26.))
+            .max_w_full()
             .gap(space::SIBLING)
             .child(section(heading(dirs.kind), dirs.render_listed(cx), cx))
             .when_some(dirs.refused.clone(), |content, why| {
@@ -455,8 +457,8 @@ impl AddedDirs {
                             )
                         })
                 },
-            )
-            .into_any_element()
+            );
+        menus::fit_popover(content, window)
     }
 
     /// The directories listed, each as the projects offered under them
@@ -628,7 +630,7 @@ impl Render for AddedDirs {
             // The ⋯ button's bottom right corner, where the title bar places
             // this view: its menu opens the list.
             .trigger(HangPoint)
-            .content(move |_, _, cx| Self::render_content(&this, cx))
+            .content(move |_, window, cx| Self::render_content(&this, window, cx))
             .into_any_element()
     }
 }

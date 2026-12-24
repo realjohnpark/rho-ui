@@ -34,7 +34,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, rems, Anchor, AnyElement, App, AsyncApp, Context, Entity, FocusHandle,
+    div, rems, size, Anchor, AnyElement, App, AsyncApp, Context, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window,
 };
@@ -49,6 +49,7 @@ use crate::design::ghost_on_secondary;
 use crate::design::{space, TOOL};
 use crate::machines::MachineId;
 use crate::mcp_sign_in;
+use crate::window_fit::popover_list;
 use keys::KeyField;
 
 mod keys;
@@ -550,7 +551,7 @@ fn sign_in_button(
 
 /// The list the mark opens: Reload servers, what it last did, and each
 /// server, with the key fields of those that wait for secrets.
-fn render_list(this: &WeakEntity<McpStatus>, cx: &App) -> AnyElement {
+fn render_list(this: &WeakEntity<McpStatus>, window: &Window, cx: &App) -> AnyElement {
     let Some(status) = this.upgrade() else {
         return gpui_kit::Empty.into_any_element();
     };
@@ -579,8 +580,9 @@ fn render_list(this: &WeakEntity<McpStatus>, cx: &App) -> AnyElement {
         Reload::Did(said) => Some(said.clone()),
         Reload::Idle | Reload::Running => None,
     };
+    let size = popover_list(size(LIST_WIDTH.0, 24.), 0., window);
     let list = v_flex()
-        .max_h(rems(24.))
+        .max_h(size.height)
         .overflow_y_scrollbar()
         .gap(space::SIBLING)
         .text_xs()
@@ -617,7 +619,7 @@ fn render_list(this: &WeakEntity<McpStatus>, cx: &App) -> AnyElement {
         .id("mcp-status-servers")
         .test_support()
         .track_focus(&status.focus)
-        .w(LIST_WIDTH)
+        .w(size.width)
         .child(list)
         .into_any_element()
 }
@@ -666,7 +668,7 @@ impl Render for McpStatus {
                     .accessibility_label(summary.clone())
                     .tooltip(summary),
             )
-            .content(move |_, _, cx| render_list(&this, cx))
+            .content(move |_, window, cx| render_list(&this, window, cx))
             .into_any_element()
     }
 }
