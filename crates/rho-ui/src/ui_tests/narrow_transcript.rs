@@ -73,7 +73,7 @@ fn a_tap_on_a_phones_page_shows_what_hovering_would() {
     assert!(takes_finger, "a finger hits {button:?}");
     // At its upper edge, over the text's last line.
     let edge = point(button.center().x, button.top() + px(4.));
-    drag(&mut ui, edge, edge);
+    ui.act(|window, cx| window.drag(edge, edge, cx));
     let copied = (ui.cx).update(|cx| cx.read_from_clipboard().and_then(|item| item.text()));
     let Entry::Agent(reply) = &entries[ix] else {
         unreachable!("it is a reply");
