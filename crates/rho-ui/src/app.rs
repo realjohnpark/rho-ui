@@ -53,8 +53,8 @@ use gpui_kit::{
 use rho_ui_core::{
     Attached, Child, Circumstances, ConnectionFailure, Daemon, DaemonEnding, DaemonError,
     DaemonEvent, DaemonEvents, DaemonIdentity, DaemonTarget, Detached, Job, Jobs, Kind,
-    NewSessionMark, PendingUpgrade, Prompt, Redial, Runtime, Session, SessionId, SessionListing,
-    Start, LEAD_AGENT,
+    NewSessionMark, PendingUpgrade, Prompt, Runtime, Session, SessionId, SessionListing, Start,
+    LEAD_AGENT,
 };
 
 mod attention;
@@ -88,6 +88,7 @@ use relist::relist_after;
 #[cfg(test)]
 pub(crate) use relist::RELIST;
 
+use self::link::Redialing;
 use crate::design::Button;
 use crate::machines::RemoteMachine;
 use crate::{
@@ -287,10 +288,10 @@ struct Connection {
     /// Connects to the daemon, then pumps its events. Dropping or replacing
     /// it stops both.
     task: Task<()>,
-    /// Dials the machine again while its ssh link stalled or dropped, or
-    /// while the network keeps rho-ui from reaching it, for the connection
-    /// that gets through to take over ([`link`]).
-    redial: Option<Task<()>>,
+    /// Dials the machine again while its link stalled or dropped, or while
+    /// rho-ui can't reach it and goes on trying, for the connection that
+    /// gets through to take over ([`link`]).
+    redial: Option<Redialing>,
     /// Follows the daemon's jobs while connected; see [`jobs`].
     jobs_task: Task<()>,
     /// Reads what the daemon says of the machines linked with it while
@@ -1108,11 +1109,7 @@ impl RhoApp {
         };
         let id = machine.clone();
         let task = cx.spawn_in(window, async move |this, cx| {
-            let connected = match start {
-                Start::IfNone => Daemon::connect(target).await,
-                Start::Never => Daemon::connect_running(target).await,
-            };
-            let events = match connected {
+            let events = match link::connect(target, start).await {
                 Ok((daemon, events)) => {
                     let stored = this.update_in(cx, |this, window, cx| {
                         this.connected(&id, &daemon, window, cx);
@@ -1305,7 +1302,7 @@ impl RhoApp {
     /// `machine`'s daemon couldn't be reached, because of `error`, didn't
     /// come back from a restart in time, or stopped. Its open sessions say
     /// so, and wait for the user's Reconnect or Start, or for a try that gets
-    /// through where the network is what failed ([`Self::keep_trying`]).
+    /// through where rho-ui goes on trying ([`Self::keep_trying`]).
     fn failed(
         &mut self,
         machine: &MachineId,
@@ -1351,11 +1348,10 @@ impl RhoApp {
             .update(cx, |workspaces, _| workspaces.disconnected(machine));
         self.installs
             .update(cx, |installs, cx| installs.set_upgrade(machine, None, cx));
-        let status = match (ConnectionFailure::of(error, circumstances), error) {
-            (ConnectionFailure::Failed(why), _) if error.redial() == Redial::Again => {
-                self.keep_trying(machine, window, cx);
-                MachineStatus::Offline(why.into())
-            }
+        let failure = ConnectionFailure::of(error, circumstances);
+        let tried_on = self.keep_trying(machine, &failure, error, window, cx);
+        let status = match (failure, error) {
+            (ConnectionFailure::Failed(why), _) if tried_on => MachineStatus::Offline(why.into()),
             (ConnectionFailure::Failed(why), DaemonError::Ssh(failure)) => {
                 MachineStatus::Failed(crate::machines::Failure {
                     why: why.into(),
