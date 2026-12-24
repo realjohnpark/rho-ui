@@ -662,6 +662,12 @@ impl Clipboard {
     }
 }
 
+impl Styled for Clipboard {
+    fn style(&mut self) -> &mut StyleRefinement {
+        self.button.style()
+    }
+}
+
 impl Sizable for Clipboard {
     fn with_size(mut self, size: impl Into<Size>) -> Self {
         self.button = self.button.with_size(size);

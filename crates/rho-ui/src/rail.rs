@@ -58,7 +58,7 @@ use rho_ui_core::{
 
 use crate::{
     design::{space, Button, Pill as _, HOVER_OPACITY},
-    on_reach::{OnReach, Reach},
+    on_reach::{over_text, OnReach, Reach},
     time,
     transcript::{find::Marks, Action, Ix, Keys},
     window_fit::Room,
@@ -630,6 +630,7 @@ fn reach_line(
     let key = &card.key;
     let opens: Vec<_> = (card.lines.iter().enumerate())
         .filter_map(|(n, line)| open_button(key, n, line, on_open))
+        .map(|button| over_text(button, None))
         .collect();
     if opens.is_empty() && moves.is_none() && card.arrived.is_none() {
         return None;

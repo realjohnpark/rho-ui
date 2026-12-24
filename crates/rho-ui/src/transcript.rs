@@ -96,7 +96,7 @@ use crate::{
     decoded, figures,
     fold::Folding,
     lightbox, link_menu, motion,
-    on_reach::{OnReach, Reach},
+    on_reach::{self, over_text, OnReach, Reach},
     parts::{self, Edit, Items, Place},
     path_links::{self, PathLinks},
     pictures::{self, PictureRead, Pictures},
@@ -334,6 +334,7 @@ fn copy_reply(ix: Ix, reach: &Reach, text: ReplyText) -> OnReach {
         .tooltip("Copy reply")
         .accessibility_label("Copy reply")
         .value_fn(move |_, cx| text(ix.now, cx));
+    let copy = over_text(copy, Some(reach));
     OnReach::new(format!("reply-{ix}-copy"), reach, copy)
 }
 
@@ -2332,10 +2333,6 @@ fn reply_part(
     reach.row(id, row).into_any_element()
 }
 
-/// The least height of a [`reach_line`]: its buttons', and a little more to
-/// set them off from the text above.
-const REACH_LINE: Rems = Rems(1.5);
-
 /// How much of a [`reach_line`] lies in the gap below its row, all of it:
 /// `pb_3`. The row's own margin, so a tap on the line is one on the row.
 const REACH_LINE_IN_GAP: Rems = space::GROUP;
@@ -2357,7 +2354,7 @@ fn reach_line(
         OnReach::new(format!("{kind}-{ix}-time-reach"), reach, time)
     });
     h_flex()
-        .min_h(REACH_LINE)
+        .min_h(on_reach::LINE)
         .gap(space::SIBLING)
         .children(buttons.into_iter().flatten())
         .children(time)

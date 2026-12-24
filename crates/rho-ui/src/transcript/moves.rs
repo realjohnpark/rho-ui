@@ -32,7 +32,7 @@ use gpui_kit::{
 
 use super::Ix;
 use crate::design::Button;
-use crate::on_reach::{OnReach, Reach};
+use crate::on_reach::{over_text, OnReach, Reach};
 
 /// A move along the session's tree that a message's action asks for, of
 /// the prompt whose user message has the ID `prompt`.
@@ -138,15 +138,18 @@ pub(super) fn user_actions(ix: Ix, reach: &Reach, offer: &Offer<'_>) -> Option<A
     (offer.moves != Moves::Waiting).then(|| {
         let buttons = h_flex()
             .gap_0p5()
-            .child(offer.button(
-                "edit",
-                ix,
-                Lucide::Pencil,
-                "Edit: ask again from before this message",
-                MoveKind::Edit,
+            .child(over_text(
+                offer.button(
+                    "edit",
+                    ix,
+                    Lucide::Pencil,
+                    "Edit: ask again from before this message",
+                    MoveKind::Edit,
+                ),
+                Some(reach),
             ))
             .when(offer.marks.rewinds, |this| {
-                this.child(rewind_button(ix, offer))
+                this.child(over_text(rewind_button(ix, offer), Some(reach)))
             });
         OnReach::new(format!("user-{ix}-moves"), reach, buttons).into_any_element()
     })
@@ -157,7 +160,7 @@ pub(super) fn user_actions(ix: Ix, reach: &Reach, offer: &Offer<'_>) -> Option<A
 /// runs. Its row shows it as a [`OnReach`].
 pub(super) fn rewind(ix: Ix, offer: &Offer<'_>) -> Option<AnyElement> {
     (offer.moves != Moves::Waiting && offer.marks.rewinds)
-        .then(|| rewind_button(ix, offer).into_any_element())
+        .then(|| over_text(rewind_button(ix, offer), None).into_any_element())
 }
 
 /// The Rewind button of user message `ix`.
@@ -227,6 +230,7 @@ pub(super) fn continue_button(ix: Ix, reach: &Reach, offer: &Offer<'_>) -> AnyEl
         "Continue from this reply",
         MoveKind::Continue,
     );
+    let button = over_text(button, Some(reach));
     OnReach::new(format!("reply-{ix}-moves"), reach, button)
         .when(offer.moves != Moves::Live, OnReach::hidden)
         .into_any_element()

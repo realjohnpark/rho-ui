@@ -7,9 +7,11 @@ use std::{cell::Cell, rc::Rc};
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, Styled as _, Window,
+    div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement as _, Pixels,
+    Rems, RenderOnce, SharedString, Styled, Window,
 };
+
+use crate::{design::FINGER, window_fit::Room};
 
 /// What ties a row to its [`OnReach`] buttons. Make one per row as it is
 /// built, give it to the buttons, then make the row itself with [`Self::row`].
@@ -40,6 +42,42 @@ impl Reach {
             reach: self,
             element,
         }
+    }
+}
+
+/// `control`, drawn small in a line under text, which a finger hits on a
+/// phone's page: as wide as one, and `while_shown` as tall, over the text.
+/// While hidden it keeps to its line, or it would take the text's taps.
+/// `None` is for one drawn only where it shows.
+pub(crate) fn over_text<E: Styled + IntoElement + 'static>(
+    control: E,
+    while_shown: Option<&Reach>,
+) -> impl IntoElement {
+    OverText {
+        control,
+        tapped: while_shown.map(|reach| Rc::clone(&reach.tapped)),
+    }
+}
+
+/// The height of the line that [`over_text`]'s controls are centered in.
+pub(crate) const LINE: Rems = Rems(1.5);
+
+#[derive(IntoElement)]
+struct OverText<E: Styled + IntoElement + 'static> {
+    control: E,
+    tapped: Option<Rc<Cell<bool>>>,
+}
+
+impl<E: Styled + IntoElement + 'static> RenderOnce for OverText<E> {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        if Room::of(window) == Room::Sides {
+            return self.control;
+        }
+        let shown = self.tapped.is_none_or(|tapped| tapped.get());
+        let above = (FINGER - LINE.to_pixels(window.rem_size())).max(Pixels::ZERO);
+        // Only upward: a press under the row counts as one beside it, which
+        // hides the control before the finger lifts.
+        (self.control.min_w(FINGER)).when(shown, |it| it.min_h(FINGER).mt(-above).pt(above))
     }
 }
 

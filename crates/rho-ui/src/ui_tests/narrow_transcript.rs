@@ -3,6 +3,7 @@
 use gpui_kit::point;
 
 use super::{history::tap, *};
+use crate::design::FINGER;
 
 const PHONE: (f32, f32) = (390., 844.);
 
@@ -66,7 +67,13 @@ fn a_tap_on_a_phones_page_shows_what_hovering_would() {
     ui.act(|window, _| assert!(is_visible(window, copy.clone()), "a tap shows Copy"));
     assert_eq!(ui.bounds_of(below), was, "what is below stays put");
     assert!(ui.bounds_of(copy.clone()).top() >= words.bottom());
-    tap(&mut ui, &copy);
+    let mut button = Bounds::default();
+    ui.act(|window, _| button = window.within(copy.clone()).find("copy-reply").bounds());
+    let takes_finger = button.size.width >= FINGER && button.size.height >= FINGER;
+    assert!(takes_finger, "a finger hits {button:?}");
+    // At its upper edge, over the text's last line.
+    let edge = point(button.center().x, button.top() + px(4.));
+    drag(&mut ui, edge, edge);
     let copied = (ui.cx).update(|cx| cx.read_from_clipboard().and_then(|item| item.text()));
     let Entry::Agent(reply) = &entries[ix] else {
         unreachable!("it is a reply");
