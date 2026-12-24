@@ -5,15 +5,15 @@ use super::{
     narrow::{self, Front},
     page_header, space,
 };
+use crate::design::{Button, TouchMenu as _};
 use gpui_kit::component::text::Text;
+use gpui_kit::component::{button::ButtonVariants as _, setting::SelectIndex};
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     menu::{DropdownMenu as _, PopupMenuItem},
     setting::{SettingGroup, SettingItem, SettingPage, SettingsState},
     Icon, IconName, Sizable as _,
 };
-use gpui_kit::component::{button::ButtonVariants as _, setting::SelectIndex};
 use gpui_kit::{
     App, Div, Entity, FontWeight, ParentElement as _, SharedString, Styled as _, Window,
 };
@@ -215,24 +215,27 @@ impl Destination {
                         .icon(IconName::ChevronDown)
                         .tooltip("Jump to section")
                         .accessibility_label("Jump to section")
-                        .dropdown_menu(move |menu, _, _| {
+                        .dropdown_menu(move |menu, window, _| {
                             links
                                 .iter()
                                 .fold(menu.scrollable(true), |menu, (index, title)| {
                                     let panel = panel.clone();
                                     let group_ix = Some(*index);
-                                    menu.item(PopupMenuItem::new(title.clone()).on_click(
-                                        move |_, window, cx| {
-                                            panel.update(cx, |state, cx| {
-                                                state.set_query("", window, cx);
-                                                let page_ix = state.selected_index().page_ix;
-                                                state.set_selected_index(
-                                                    SelectIndex { page_ix, group_ix },
-                                                    cx,
-                                                );
-                                            });
-                                        },
-                                    ))
+                                    menu.row(
+                                        PopupMenuItem::new(title.clone()).on_click(
+                                            move |_, window, cx| {
+                                                panel.update(cx, |state, cx| {
+                                                    state.set_query("", window, cx);
+                                                    let page_ix = state.selected_index().page_ix;
+                                                    state.set_selected_index(
+                                                        SelectIndex { page_ix, group_ix },
+                                                        cx,
+                                                    );
+                                                });
+                                            },
+                                        ),
+                                        window,
+                                    )
                                 })
                         }),
                 );

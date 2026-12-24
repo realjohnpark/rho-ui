@@ -5,7 +5,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     spinner::Spinner,
     tab::{Tab, TabBar},
     Disableable as _, Icon, Placement, Sizable as _,
@@ -21,7 +21,7 @@ use super::{
     chrome::{text_width, whole},
     BrowserSurface,
 };
-use crate::design::{space, TOOL};
+use crate::design::{space, touch_growth, Button, Reach, Touch as _, TOOL};
 
 /// The widest a tab gets, and the narrowest before the tabs scroll: 192 px,
 /// and 80, five letters beside a mark.
@@ -99,11 +99,16 @@ impl Entry<'_> {
         let around = TAB_PADDING
             + part(self.mark.is_some(), TAB_MARK)
             + part(self.tab.is_some() && closes.shows(self), TAB_CLOSE);
-        text_width(&self.title, window) + around.to_pixels(window.rem_size())
+        let grown = if closes.shows(self) {
+            touch_growth(TOOL, window)
+        } else {
+            Pixels::ZERO
+        };
+        text_width(&self.title, window) + around.to_pixels(window.rem_size()) + grown
     }
 
     /// The tab, its title as small as the address under it, cut to fit.
-    fn draw(&self) -> Tab {
+    fn draw(&self, window: &Window) -> Tab {
         let title = self.title.clone();
         let named = match self.mark {
             Some(Mark::Agent) => SharedString::from(format!("{title}, the agent's tab")),
@@ -129,6 +134,7 @@ impl Entry<'_> {
             .child(div().min_w_0().text_xs().truncate().child(title))
             .when_some(hover, |tab, hover| tab.tooltip(whole(hover)))
             .when_some(mark, Tab::prefix)
+            .touch_in(Reach::Area, window)
     }
 }
 
@@ -212,7 +218,7 @@ impl BrowserSurface {
                 .filter(|_| closes.shows(entry))
                 .map(|tab| Self::close_button(ix, tab, cx).disabled(!connected));
             entry
-                .draw()
+                .draw(window)
                 .disabled(!connected)
                 .when_some(close, Tab::suffix)
         });
@@ -274,6 +280,7 @@ impl BrowserSurface {
     /// of them have a close button.
     fn fit(&self, row: &[Entry<'_>], driver: BrowserDriver, window: &Window) -> (Pixels, Closes) {
         let rem = window.rem_size();
+        let grown = touch_growth(TOOL, window);
         let room = self.width.get().map_or(Pixels::MAX, |width| {
             // The curves of the end tabs, and + with its margin.
             let ends = Rems(if driver == BrowserDriver::User {
@@ -282,7 +289,7 @@ impl BrowserSurface {
                 0.75
             });
             let gaps = Rems(0.25) * f32::from(u16::try_from(row.len()).unwrap_or(u16::MAX));
-            width - (ends + gaps).to_pixels(rem)
+            width - (ends + gaps).to_pixels(rem) - grown
         });
         let widest = |closes: Closes| {
             let needs = row.iter().map(|entry| entry.needs(closes, window));
@@ -290,7 +297,7 @@ impl BrowserSurface {
         };
         let (widest, closes) = if driver == BrowserDriver::User {
             let all = widest(Closes::All);
-            if all >= TAB_CLOSES.to_pixels(rem) {
+            if all >= TAB_CLOSES.to_pixels(rem) + grown {
                 (all, Closes::All)
             } else {
                 (widest(Closes::Selected), Closes::Selected)
@@ -298,7 +305,7 @@ impl BrowserSurface {
         } else {
             (widest(Closes::None), Closes::None)
         };
-        let widest = widest.clamp(TAB_LEAST.to_pixels(rem), TAB_MOST.to_pixels(rem));
+        let widest = widest.clamp(TAB_LEAST.to_pixels(rem) + grown, TAB_MOST.to_pixels(rem));
         (widest, closes)
     }
 

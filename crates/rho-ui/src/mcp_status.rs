@@ -24,13 +24,9 @@ use std::time::Duration;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    popover::Popover,
-    scroll::ScrollableElement as _,
-    spinner::Spinner,
-    tooltip::Tooltip,
-    v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _, StyledExt as _,
+    button::ButtonVariants as _, h_flex, popover::Popover, scroll::ScrollableElement as _,
+    spinner::Spinner, tooltip::Tooltip, v_flex, ActiveTheme as _, Disableable as _, Icon,
+    Sizable as _, StyledExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -45,8 +41,7 @@ use rho_ui_core::{
 
 use crate::auths::Auths;
 use crate::code_spans;
-use crate::design::ghost_on_secondary;
-use crate::design::{space, TOOL};
+use crate::design::{ghost_on_secondary, space, Button, Touch as _, TOOL};
 use crate::machines::MachineId;
 use crate::mcp_sign_in;
 use keys::KeyField;
@@ -664,7 +659,8 @@ impl Render for McpStatus {
                     .xsmall()
                     .icon(Icon::new(Lucide::Plug).text_color(color))
                     .accessibility_label(summary.clone())
-                    .tooltip(summary),
+                    .tooltip(summary)
+                    .touch_area(),
             )
             .content(move |_, _, cx| render_list(&this, cx))
             .into_any_element()

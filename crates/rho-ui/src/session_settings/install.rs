@@ -14,8 +14,7 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    button::ButtonVariants as _,
     h_flex,
     label::Label,
     list::{ListItem, ListState},
@@ -31,7 +30,7 @@ use rho_ui_core::{Connection, Daemon, DaemonError, Runtime};
 
 use super::model_list::{lane, runtime_id, ModelList};
 use super::{Availability, Fetched};
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, Clipboard, TOOL};
 use crate::previews;
 
 /// The key context of the buttons of the rows that install and sign in.

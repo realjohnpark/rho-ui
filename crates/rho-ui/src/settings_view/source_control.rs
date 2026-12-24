@@ -21,8 +21,7 @@ use crate::settings_view::{Destination, Section};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    button::ButtonVariants as _,
     h_flex,
     setting::{SettingField, SettingItem},
     Disableable as _, Icon, IconName, Sizable as _,
@@ -41,7 +40,7 @@ use super::{
     SettingsView, Tone,
 };
 use crate::{
-    design::space,
+    design::{space, Button, Clipboard},
     forge::{login_command, Forges, Listing},
     machines::{MachineId, Machines},
     pull_requests, site_icon,

@@ -6,10 +6,7 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    label::Label,
-    v_flex, ActiveTheme as _, Sizable as _,
+    button::ButtonVariants as _, h_flex, label::Label, v_flex, ActiveTheme as _, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -26,7 +23,7 @@ use super::install_notice::InstallRow;
 use super::model_list::{lane, ROW_INSET};
 use super::panel::{reasoning_id, reasoning_row, LevelChoice, LevelRow, Panel};
 use super::{choice_menu, Availability, Change, MenuChoice, SessionSettings};
-use crate::design::{space, CHROME};
+use crate::design::{space, Button, CHROME};
 
 /// The first entry of the mode menu, and the mode's name while none is
 /// chosen: the sessions take the config's.

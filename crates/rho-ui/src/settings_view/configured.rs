@@ -22,10 +22,11 @@ mod mcp;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use crate::design::{Button, Touch as _};
 use crate::settings_view::{Destination, Section};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     select::{SearchableVec, Select, SelectEvent, SelectItem, SelectState},
     setting::{RenderOptions, SettingItem},
     tooltip::Tooltip,
@@ -535,7 +536,8 @@ fn project_picker(
                     .menu_width(menu_width(31.25, window))
                     .accessibility_label("Project")
                     .search_placeholder("Find a project…")
-                    .small(),
+                    .small()
+                    .touch_row(),
             )
             .into_any_element()
     }

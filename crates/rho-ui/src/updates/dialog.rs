@@ -5,7 +5,7 @@
 
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     checkbox::Checkbox,
     dialog::{DialogDescription, DialogEntrance, DialogFooter, DialogTitle},
     h_flex,
@@ -26,7 +26,7 @@ use super::{
 use crate::typed::restart_loses_text;
 use crate::{
     app::RESTART_DEADLINE,
-    design,
+    design::{self, Button, Touch as _},
     machines::{self, fit, DaemonAction, Fit, MachineId, MachineStatus, Machines},
     rho_install::{last_lines, render_by_hand, render_said, Installs, Progress},
     words::counted,
@@ -302,6 +302,7 @@ impl UpdatesDialog {
                     .on_click(move |_, _, cx| {
                         updates.update(cx, |updates, cx| updates.toggle(&item, cx));
                     })
+                    .touch_mark()
             }))
         });
         let icon = match &row.item {

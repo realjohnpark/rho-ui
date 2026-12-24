@@ -24,12 +24,8 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    badge::Badge,
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    tag::Tag,
-    tooltip::Tooltip,
-    v_flex, ActiveTheme as _, Icon, Sizable as _, Size as IconSize,
+    badge::Badge, button::ButtonVariants as _, h_flex, tag::Tag, tooltip::Tooltip, v_flex,
+    ActiveTheme as _, Icon, Sizable as _, Size as IconSize,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -52,6 +48,7 @@ use super::mcp::{
 use super::places::{Laid, Places};
 use super::spread::{spread, Spread, PIXEL};
 use super::{link_dialog, Inspected, SettingsView};
+use crate::design::{touch_size, Button};
 use crate::machines::{MachineId, Machines, Presence, THIS_MACHINE_TAG};
 use crate::settings::Settings;
 use crate::status_mark::{Mark, StatusMark};
@@ -410,6 +407,8 @@ pub(super) struct Arranged {
     ids: Vec<MachineId>,
     laid: Laid<Item>,
     pub(super) labels: Labels,
+    /// See [`Canvas::control`].
+    control: Rems,
 }
 
 impl Arranged {
@@ -418,6 +417,7 @@ impl Arranged {
             origin: self.laid.origin,
             world: self.laid.spread.canvas,
             view: size(inside(room.width), inside(room.height)),
+            control: self.control,
         }
     }
 
@@ -425,7 +425,7 @@ impl Arranged {
     /// tall tray may still cover the controls. Reserve that space first.
     pub(super) fn extra_height(&self, room: Size<Rems>, fill: Rems) -> Rems {
         let canvas = self.canvas(room);
-        let available = Canvas::room(canvas.view).height.0;
+        let available = canvas.clear().height.0;
         rems((canvas.world.height.0 * 0.35 - available).clamp(0., fill.0 - room.height.0))
     }
 
@@ -501,7 +501,7 @@ impl Arranged {
             Some((top, last + self.laid.spread.card.height.0 * shown.zoom()))
         };
         if span(graph.read(cx).view(canvas))
-            .is_some_and(|(top, bottom)| top < 0. || bottom > Canvas::room(canvas.view).height.0)
+            .is_some_and(|(top, bottom)| top < 0. || bottom > canvas.clear().height.0)
         {
             graph.update(cx, |graph, cx| graph.refit("Fit machines", cx));
         }
@@ -518,9 +518,15 @@ fn inside(length: Rems) -> Rems {
 
 /// Where the page's machines go in `room`, above the canvas's zoom
 /// controls, or where they were put: see [`Arranged`].
-pub(super) fn arrange(view: &SettingsView, room: Size<Rems>, cx: &App) -> Arranged {
+pub(super) fn arrange(
+    view: &SettingsView,
+    room: Size<Rems>,
+    window: &Window,
+    cx: &App,
+) -> Arranged {
+    let control = rems(touch_size(Canvas::CONTROL, window) / window.rem_size());
     // At 100% the cards keep clear of the controls, as a fit does.
-    let room = Canvas::room(room);
+    let room = Canvas::room(room, control);
     let (devices, mcp) = (&view.machines.devices, &view.machines.mcp);
     let mesh = view.mesh(cx);
     let ids = machine_ids(cx);
@@ -558,6 +564,7 @@ pub(super) fn arrange(view: &SettingsView, room: Size<Rems>, cx: &App) -> Arrang
         ids,
         laid,
         labels,
+        control,
     }
 }
 
@@ -587,6 +594,7 @@ pub(super) fn machine_graph(
             ..
         },
         labels,
+        ..
     } = arranged;
     let any_mesh = view.machines.links.any_links_machines(cx);
     let owing = Rc::new(view.owing(cx));

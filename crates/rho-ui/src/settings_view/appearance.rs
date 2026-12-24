@@ -1,7 +1,6 @@
 //! The active theme rendered with the live UI and code fonts beside its controls.
 
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     setting::{RenderOptions, SettingItem},
     v_flex, ActiveTheme as _, Icon, Sizable as _, Size, ThemeMode,
@@ -12,7 +11,7 @@ use gpui_kit::{
 };
 
 use super::theme_picker;
-use crate::design::space;
+use crate::design::{space, Button};
 use crate::{
     settings::{update, Appearance, Settings},
     themes::{default_name, Look, Themes},

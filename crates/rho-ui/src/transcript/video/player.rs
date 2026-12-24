@@ -1,11 +1,10 @@
 //! Present the picture at the sound output's played-through sample.
 
 use super::{button, Viewer};
-use crate::design::space;
+use crate::design::{space, Button};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     slider::{Slider, SliderEvent, SliderState},
     v_flex, ActiveTheme as _,

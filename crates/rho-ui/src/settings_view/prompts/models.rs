@@ -11,7 +11,6 @@ use std::{collections::HashSet, rc::Rc};
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::Button,
     setting::{SettingField, SettingItem},
     Sizable as _,
 };
@@ -22,6 +21,7 @@ use rho_ui_core::{
 use super::{delete::Deletion, Rows};
 use crate::{
     configured::{named_model, GlobalFile},
+    design::Button,
     settings_view::{
         controls::{Controls, Open, Opens},
         detailed::DetailedRow,

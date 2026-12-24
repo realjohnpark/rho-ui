@@ -9,10 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    v_flex, ActiveTheme as _, Sizable as _,
-};
+use gpui_kit::component::{button::ButtonVariants as _, v_flex, ActiveTheme as _, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     rems, Anchor, AnyElement, App, ClickEvent, Context, IntoElement, ParentElement as _,
@@ -22,7 +19,7 @@ use rho_ui_core::{Capability, RuntimeInfo, RuntimeOption};
 
 use super::started::{band, note};
 use super::{choice_menu, Availability, Change, MenuChoice, SessionSettings};
-use crate::design::CHROME;
+use crate::design::{Button, CHROME};
 use crate::segmented;
 
 /// What the band shows.

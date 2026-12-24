@@ -6,7 +6,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::AlertVariant,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::DialogFooter,
     form::{field, h_form, v_form, Field},
     h_flex,
@@ -21,7 +21,7 @@ use gpui_kit::{
 use rho_ui_core::{forge_host, takes_adapter, ForgeDraft, ForgeProblem, ForgeServer};
 
 use super::{ForgeForm, Phase, Row, LABEL_REMS};
-use crate::design::{problem_line, space};
+use crate::design::{problem_line, space, Button, Reach, Touch as _};
 use crate::settings_view::configured::form::{alerted, lined, refused, Lines};
 use crate::settings_view::exit;
 use crate::window_fit::Room;
@@ -104,20 +104,34 @@ impl ForgeForm {
         &self,
         draft: &ForgeDraft,
         lines: &Lines<Spot>,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Vec<Field> {
         let saving = self.saving();
-        let host = field()
-            .label("Host")
-            .child(Input::new(&self.host).id("forge-host").disabled(saving));
+        let host = field().label("Host").child(
+            Input::new(&self.host)
+                .id("forge-host")
+                .disabled(saving)
+                .touch_row(),
+        );
         let mut fields = vec![lined(host, lines.at(Spot::Host), "forge-host-line")];
         if takes_adapter(&forge_host(&draft.host)) {
             let pick = cx.entity().downgrade();
             let servers = TabBar::new("forge-server")
                 .segmented()
                 .selected_index(usize::from(draft.served_by() == ForgeServer::Adapter))
-                .child(Tab::new().label("GitHub Enterprise").disabled(saving))
-                .child(Tab::new().label("Adapter").disabled(saving))
+                .child(
+                    Tab::new()
+                        .label("GitHub Enterprise")
+                        .disabled(saving)
+                        .touch_in(Reach::Area, window),
+                )
+                .child(
+                    Tab::new()
+                        .label("Adapter")
+                        .disabled(saving)
+                        .touch_in(Reach::Area, window),
+                )
                 .on_click(move |ix: &usize, _, cx| {
                     let server = if *ix == 1 {
                         ForgeServer::Adapter
@@ -136,15 +150,19 @@ impl ForgeForm {
         let saving = self.saving();
         match draft.served_by() {
             ForgeServer::Gh => {
-                let gh = field()
-                    .label("Program")
-                    .child(Input::new(&self.gh).id("forge-gh").disabled(saving));
+                let gh = field().label("Program").child(
+                    Input::new(&self.gh)
+                        .id("forge-gh")
+                        .disabled(saving)
+                        .touch_row(),
+                );
                 lined(gh, lines.at(Spot::Gh), "forge-gh-line")
             }
             ForgeServer::Adapter => {
                 let input = Input::new(&self.command)
                     .id("forge-command")
-                    .disabled(saving);
+                    .disabled(saving)
+                    .touch_row();
                 let command = field().label("Command").child(input);
                 let problem = lines.at(Spot::Command).map(SharedString::from);
                 command.description_fn(move |_: &mut Window, cx: &mut App| {
@@ -195,10 +213,12 @@ impl ForgeForm {
         h_flex()
             .gap(space::SIBLING)
             .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(Input::new(&row.name).id(id("name")).disabled(saving)),
+                div().flex_1().min_w_0().child(
+                    Input::new(&row.name)
+                        .id(id("name"))
+                        .disabled(saving)
+                        .touch_row(),
+                ),
             )
             .child(
                 div()
@@ -211,7 +231,8 @@ impl ForgeForm {
                     Input::new(&row.source)
                         .id(id("source"))
                         .prefix("$")
-                        .disabled(saving),
+                        .disabled(saving)
+                        .touch_row(),
                 ),
             )
             .child(
@@ -320,7 +341,7 @@ impl Render for ForgeForm {
             }
         };
         let form = fields()
-            .children(self.head(&draft, &lines, cx))
+            .children(self.head(&draft, &lines, window, cx))
             .child(self.program(&draft, &lines));
         let adapter = draft.served_by() == ForgeServer::Adapter;
         let variables = adapter.then(|| {

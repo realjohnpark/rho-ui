@@ -10,11 +10,8 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    popover::Popover,
-    scroll::ScrollableElement as _,
-    v_flex, ActiveTheme as _, Sizable as _,
+    button::ButtonVariants as _, h_flex, popover::Popover, scroll::ScrollableElement as _, v_flex,
+    ActiveTheme as _, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -25,7 +22,7 @@ use rho_ui_core::{Daemon, Runtime, RuntimeInfo};
 
 use super::install::{Attempt, Failure, InstallChanged, InstallFocus, Offer, RuntimeInstalls};
 use super::{Availability, Fetched};
-use crate::design::{problem_line, space, TOOL};
+use crate::design::{problem_line, space, Button, TOOL};
 use crate::machines::MachineId;
 use crate::previews;
 use crate::updates::control_name;

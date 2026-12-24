@@ -8,7 +8,7 @@ use std::cell::Cell;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::{DialogEntrance, DialogFooter},
     h_flex,
     input::{InputEvent, TextareaState},
@@ -21,7 +21,7 @@ use gpui_kit::{
 use rho_ui_core::{paste_mcp_config, McpRuns, McpServerDraft, PasteError};
 
 use super::edit::{self, Opened, Where};
-use crate::design::space;
+use crate::design::{space, Button};
 use crate::typed::{textarea, waits_while, OnRestart, Waits};
 use crate::words::counted;
 

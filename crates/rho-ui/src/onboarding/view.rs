@@ -10,7 +10,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{Input, InputGroup, InputState},
     radio::Radio,
@@ -34,7 +34,7 @@ use super::machine::{
     Provider, Save, Scope, SignIn, Step,
 };
 use super::{Choice, Listing, Onboarding};
-use crate::design::space;
+use crate::design::{space, Button, Reach, Touch as _};
 use crate::logos;
 use crate::machines::{self, DaemonAction, MachineId};
 use crate::session_settings::{failure_buttons, runtime_id, Attempt};
@@ -83,7 +83,7 @@ pub(crate) fn render(
             method,
             state,
             entry: _,
-        } => ui.sign_in(provider, method, state, cx),
+        } => ui.sign_in(provider, method, state, window, cx),
         Step::Model {
             scope,
             picked,
@@ -516,7 +516,12 @@ impl Ui {
 
     /// The provider's ways to sign in, as tabs, `method` selected; none
     /// for a provider with one.
-    fn method_tabs(&self, provider: &Provider, method: &Method) -> Option<impl IntoElement> {
+    fn method_tabs(
+        &self,
+        provider: &Provider,
+        method: &Method,
+        window: &Window,
+    ) -> Option<impl IntoElement> {
         let methods: Vec<&Method> = provider.methods().collect();
         (methods.len() > 1).then(|| {
             let selected = methods.iter().position(|m| m.auth == method.auth);
@@ -528,11 +533,11 @@ impl Ui {
                 TabBar::new("onboarding-method")
                     .segmented()
                     .selected_index(selected.unwrap_or(0))
-                    .children(
-                        methods
-                            .iter()
-                            .map(|m| Tab::new().label(SharedString::from(m.label.clone()))),
-                    )
+                    .children(methods.iter().map(|m| {
+                        Tab::new()
+                            .label(SharedString::from(m.label.clone()))
+                            .touch_in(Reach::Area, window)
+                    }))
                     .on_click(move |ix: &usize, window, cx| {
                         if let Some(pick) = picks.get(*ix) {
                             pick(window, cx);
@@ -547,9 +552,10 @@ impl Ui {
         provider: &Provider,
         method: &Method,
         state: &SignIn,
+        window: &Window,
         cx: &App,
     ) -> AnyElement {
-        let tabs = self.method_tabs(provider, method);
+        let tabs = self.method_tabs(provider, method, window);
         let body = match state {
             SignIn::Key { refused } => self.form(method, Form::Open(refused.as_deref()), cx),
             SignIn::Endpoint(Connect::Idle { failed }) => {
@@ -623,7 +629,8 @@ impl Ui {
                         .large()
                         .invalid(matches!(form, Form::AddressRefused(_)))
                         .disabled(busy)
-                        .input(Input::new(address).id("onboarding-address")),
+                        .input(Input::new(address).id("onboarding-address"))
+                        .touch_row(),
                 )
             })
             .when(takes_key, |this| {
@@ -632,7 +639,8 @@ impl Ui {
                         .id("onboarding-key")
                         .large()
                         .mask_toggle()
-                        .disabled(busy),
+                        .disabled(busy)
+                        .touch_row(),
                 )
             })
             .when_some(form.failed(), |this, why| {

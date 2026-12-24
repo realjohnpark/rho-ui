@@ -7,7 +7,6 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     menu::{DropdownMenu as _, PopupMenuItem},
     v_flex, ActiveTheme as _, Icon, Sizable as _,
@@ -23,7 +22,7 @@ use rho_ui_core::{
 
 use super::{confirm_unpair, daemon_label, DeviceFields, Doing, Unpair};
 use crate::confirm::{Confirmation, Stakes};
-use crate::design::space;
+use crate::design::{space, Button, TouchMenu as _};
 use crate::machines::{MachineId, Machines, Presence};
 use crate::settings_view::machines::{list, SettingsView};
 use crate::words::{self, listed};
@@ -157,17 +156,19 @@ pub(super) fn revoke_button(
     };
     button
         .dropdown_caret(true)
-        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
             let (unpair, view_here) = (unpair.clone(), view.clone());
             let (everywhere, view) = (everywhere.clone(), view.clone());
-            menu.item(
+            menu.row(
                 PopupMenuItem::new(here.clone())
                     .on_click(move |_, window, cx| confirm_unpair(&unpair, &view_here, window, cx)),
+                window,
             )
-            .item(
+            .row(
                 PopupMenuItem::new("Revoke everywhere…").on_click(move |_, window, cx| {
                     confirm_everywhere(&everywhere, &view, window, cx);
                 }),
+                window,
             )
         })
         .into_any_element()

@@ -24,6 +24,7 @@ use rho_ui_core::{
 };
 
 use super::{Pane, RhoApp, SessionView};
+use crate::design::TouchMenu as _;
 #[cfg(not(target_family = "wasm"))]
 use crate::keys::in_page;
 use form::Preset;
@@ -86,12 +87,17 @@ impl Binding {
     }
 }
 
-pub(crate) fn menu_item(menu: PopupMenu, view: &WeakEntity<SessionView>, cx: &App) -> PopupMenu {
+pub(crate) fn menu_item(
+    menu: PopupMenu,
+    view: &WeakEntity<SessionView>,
+    window: &Window,
+    cx: &App,
+) -> PopupMenu {
     let Some(binding) = Binding::capture(view, cx) else {
         return menu;
     };
     let binding = Rc::new(binding);
-    menu.separator().item(
+    menu.separator().row(
         PopupMenuItem::new("Export conversation…")
             .icon(Icon::new(IconName::Download))
             .on_click(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
@@ -139,6 +145,7 @@ pub(crate) fn menu_item(menu: PopupMenu, view: &WeakEntity<SessionView>, cx: &Ap
                 });
                 let _ = handle.update(cx, |form, _| form.dialog = Some(id));
             }),
+        window,
     )
 }
 

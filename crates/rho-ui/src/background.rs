@@ -26,7 +26,7 @@ use std::{rc::Rc, time::Duration};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::{ObservedElement, TestSupportExt as _};
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     empty::{Empty, EmptyDescription, EmptyHeader},
     h_flex,
     popover::Popover,
@@ -47,7 +47,7 @@ use rho_ui_core::{
 pub(crate) use self::output::BackHandler;
 use self::output::OutputView;
 use self::processes::Processes;
-use crate::design::{space, CHROME, TOOL};
+use crate::design::{space, Button, CHROME, TOOL};
 
 /// How long a running process must have written nothing before its status
 /// says how long it has been quiet: as rho's terminal UI does

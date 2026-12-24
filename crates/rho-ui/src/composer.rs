@@ -44,7 +44,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::Alert,
     attachment::AttachmentGroup,
-    button::{Button, ButtonRounded, ButtonVariant, ButtonVariants as _},
+    button::{ButtonRounded, ButtonVariant, ButtonVariants as _},
     h_flex,
     input::{Backspace, Enter, Escape, IndentInline, InputEvent, MoveDown, MoveUp, TextareaState},
     list::ListItem,
@@ -63,17 +63,19 @@ use rho_ui_core::{
     Mention, Prompt, SessionMcpResource,
 };
 
-use crate::design::ghost_on_secondary;
 use crate::typed::{textarea, OnRestart};
 use crate::{
     attachments::{self, Picked, Preview},
-    design::{space, CHROME},
+    design::{
+        beside_height, beside_margin, ghost_on_secondary, space, Button, Touch as _, CHROME, FINGER,
+    },
     keys::main_modifier,
     machines::MachineId,
     settings::{SendKey, Settings},
     updates::UpdateRho,
     usage::UsageRing,
     view_focus::secret_over,
+    window_fit::Room,
 };
 
 /// Grows from one line to this many before it scrolls: enough for a short
@@ -1141,6 +1143,10 @@ impl ComposerMode {
 /// The footer's height, a [`CHROME`] button's.
 const FOOTER_HEIGHT: Rems = Rems(2.);
 
+/// How far past the text the footer of controls a finger hits reaches, so
+/// Send is as far from the box's edge as from its foot.
+const FOOTER_REACH: Rems = Rems(0.25);
+
 /// How far Kit's focus ring reaches past a button (gpui-component 1.1.0's
 /// `FOCUS_RING_WIDTH`), under the footer's closest gap.
 #[expect(
@@ -1570,6 +1576,7 @@ impl Composer {
                         )
                         .child(secondary().flex_1().child(row.detail)),
                 )
+                .touch_row()
         });
         let label = menu.choices.label();
         // Deferred, so it paints over the transcript rather than pushing it.
@@ -1666,11 +1673,15 @@ impl RenderOnce for Composer {
         };
         let (leading, trailing) = (self.leading, self.trailing);
         let (status, usage) = (self.status, self.usage);
+        let room = Room::of(window);
         let footer = container_query(move |size, window, cx| {
-            let (fit, gap) = if size.width < LABELED_LEAST.to_pixels(window.rem_size()) {
-                (FooterFit::Compact, space::PART)
-            } else {
-                (FooterFit::Labeled, space::SIBLING)
+            let labeled = LABELED_LEAST.to_pixels(window.rem_size());
+            let (fit, gap) = match room {
+                Room::Sides if size.width < labeled => (FooterFit::Compact, space::PART),
+                // Controls a finger hits take about one more's room, and
+                // are apart without a gap.
+                Room::Page if size.width < labeled + FINGER => (FooterFit::Compact, Rems(0.)),
+                Room::Sides | Room::Page => (FooterFit::Labeled, space::SIBLING),
             };
             h_flex()
                 .size_full()
@@ -1698,7 +1709,11 @@ impl RenderOnce for Composer {
                 )
                 .child(action)
         })
-        .h(FOOTER_HEIGHT);
+        .map(|footer| match room {
+            Room::Sides => footer.h(FOOTER_HEIGHT),
+            Room::Page => (footer.h(beside_height(window)).mx(-FOOTER_REACH))
+                .my(beside_margin(CHROME, window)),
+        });
         let theme = cx.theme();
         let input_box = v_flex()
             .id("composer")

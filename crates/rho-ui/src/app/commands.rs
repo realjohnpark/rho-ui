@@ -12,9 +12,11 @@ use gpui_kit::component::{
 use gpui_kit::{Action, App, AppContext as _, Context, ParentElement as _, Styled as _, Window};
 
 use super::{Pane, RhoApp};
+use crate::confirm::{open_dialog, to_the_edges, Corner};
 use crate::right_panel::{OpenSurface, Surface};
 use crate::title_bar::ProjectCard;
 use crate::{
+    design::{Reach, Touch as _, COMMAND_PADDING},
     FilterSessions, FindInTranscript, FocusPrompt, GoBack, NewLead, NewSession, NextTurn,
     OpenSettings, PreviousTurn, SearchSessions, ShowProject, ToggleRightPanel, ToggleSidebar,
 };
@@ -98,44 +100,43 @@ impl RhoApp {
         let root = self.focus_handle.clone();
         let state = cx.new(|cx| CommandState::new(window, cx));
         let first = Cell::new(true);
-        crate::confirm::open_dialog(window, cx, move |dialog, window, cx| {
+        open_dialog(window, cx, move |dialog, window, cx| {
             if first.replace(false) {
                 state.update(cx, |state, cx| state.focus(window, cx));
             }
             let state = state.clone();
             let root = root.clone();
             let commands = Rc::clone(&commands);
-            dialog
-                .entrance(DialogEntrance::Fade)
-                .p_0()
-                .content(move |content, _, _| {
-                    // Kit's item.action dispatches before the dialog closes, with
-                    // the palette's key context rather than the app's.
-                    let items = commands.iter().map(|(label, action)| {
-                        let (label, action) = (*label, action.boxed_clone());
-                        CommandItem::new().label(label).child(move |window, _| {
-                            let key = ["RhoApp", "SessionView"].into_iter().find_map(|context| {
-                                Kbd::binding_for_action(action.as_ref(), Some(context), window)
-                            });
-                            h_flex()
-                                .w_full()
-                                .justify_between()
-                                .child(label)
-                                .children(key)
-                        })
-                    });
-                    let root = root.clone();
-                    let palette = Command::new(&state)
-                        .bordered(false)
-                        .placeholder("Search commands")
-                        .max_h(gpui_kit::rems(21.))
-                        .items(items);
-                    let commands = Rc::clone(&commands);
-                    content.child(palette.on_confirm(move |index, window, cx| {
-                        window.close_dialog(cx);
-                        root.dispatch_action(commands[index.row].1.as_ref(), window, cx);
-                    }))
-                })
+            let dialog = dialog.entrance(DialogEntrance::Fade);
+            to_the_edges(dialog, Corner::Close, window, move |content, _, _| {
+                // Kit's item.action dispatches before the dialog closes, with
+                // the palette's key context rather than the app's.
+                let items = commands.iter().map(|(label, action)| {
+                    let (label, action) = (*label, action.boxed_clone());
+                    CommandItem::new().label(label).child(move |window, _| {
+                        let key = ["RhoApp", "SessionView"].into_iter().find_map(|context| {
+                            Kbd::binding_for_action(action.as_ref(), Some(context), window)
+                        });
+                        h_flex()
+                            .w_full()
+                            .justify_between()
+                            .child(label)
+                            .children(key)
+                            .touch_in(Reach::Within(COMMAND_PADDING), window)
+                    })
+                });
+                let root = root.clone();
+                let palette = Command::new(&state)
+                    .bordered(false)
+                    .placeholder("Search commands")
+                    .max_h(gpui_kit::rems(21.))
+                    .items(items);
+                let commands = Rc::clone(&commands);
+                content.child(palette.on_confirm(move |index, window, cx| {
+                    window.close_dialog(cx);
+                    root.dispatch_action(commands[index.row].1.as_ref(), window, cx);
+                }))
+            })
         });
     }
 }

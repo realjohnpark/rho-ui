@@ -17,8 +17,8 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{
-    accordion::Accordion, alert::Alert, button::Button, description_list::DescriptionList, h_flex,
-    tag::Tag, v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _, Theme,
+    accordion::Accordion, alert::Alert, description_list::DescriptionList, h_flex, tag::Tag,
+    v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _, Theme,
 };
 use gpui_kit::{
     div, rems, AnyElement, App, Context, FontWeight, InteractiveElement as _, IntoElement,
@@ -31,7 +31,7 @@ use rho_ui_core::{
 
 use super::report_read::{Placeholder, ReportRead};
 use super::{context::status_line, message};
-use crate::design::space;
+use crate::design::{space, Button};
 use crate::{
     configured::{event_name, warning_line},
     design::{Pill as _, TOOL},

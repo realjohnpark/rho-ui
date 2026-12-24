@@ -21,10 +21,10 @@ mod row;
 use std::path::Path;
 use std::rc::Rc;
 
+use crate::design::Button;
 use crate::settings_view::{Destination, Section as PageSection};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     setting::{RenderOptions, SettingField, SettingItem},
     Disableable as _, Sizable as _, WindowExt as _,

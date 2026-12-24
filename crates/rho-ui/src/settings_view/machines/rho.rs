@@ -9,8 +9,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    alert::Alert, button::Button, h_flex, spinner::Spinner, v_flex, ActiveTheme as _, Icon,
-    Sizable as _,
+    alert::Alert, h_flex, spinner::Spinner, v_flex, ActiveTheme as _, Icon, Sizable as _,
 };
 use gpui_kit::{
     div, rems, AnyElement, App, Entity, Hsla, InteractiveElement as _, IntoElement,
@@ -20,7 +19,7 @@ use gpui_kit::{
 use super::rows::Row;
 use super::{list, CONTROL_REMS};
 use crate::{
-    design::space,
+    design::{space, Button},
     machines::{MachineId, MachineStatus, Machines, Serves},
     rho_install::{
         last_lines, render_by_hand, render_check_failed, render_said, Change, Installs, Offer,

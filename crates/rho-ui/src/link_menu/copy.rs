@@ -21,10 +21,8 @@ use std::{
 use futures::{channel::mpsc, StreamExt as _};
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    notification::Notification,
-    progress::Progress,
-    v_flex, ActiveTheme as _, WindowExt as _,
+    button::ButtonVariants as _, notification::Notification, progress::Progress, v_flex,
+    ActiveTheme as _, WindowExt as _,
 };
 use gpui_kit::{
     div, App, AppContext as _, Context, ElementId, Entity, Global, InteractiveElement as _,
@@ -32,6 +30,7 @@ use gpui_kit::{
 };
 use rho_ui_core::{Host, HostError};
 
+use crate::design::Button;
 use crate::desktop::{self, Handed};
 use crate::failure;
 use crate::path_links::PathLinks;
@@ -294,7 +293,7 @@ fn show_notice(copying: &WeakEntity<Copying>, window: &mut Window, cx: &mut App)
         .id1::<Copying>(key)
         .autohide(false)
         .content(move |_, _, _| view.clone().into_any_element())
-        .action(move |_, _, _| {
+        .action(move |_, window, _| {
             let cancel = cancel.clone();
             Button::new("cancel-copy")
                 .label("Cancel")
@@ -310,6 +309,7 @@ fn show_notice(copying: &WeakEntity<Copying>, window: &mut Window, cx: &mut App)
                     });
                     end_copy(&key, window, cx);
                 })
+                .into_kit(window)
         });
     window.push_notification(notice, cx);
 }

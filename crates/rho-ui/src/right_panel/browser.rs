@@ -35,7 +35,6 @@ use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     input::{InputState, Paste},
     progress::Progress,
     spinner::Spinner,
@@ -58,7 +57,7 @@ pub(crate) use self::drive::KEY_CONTEXT;
 use self::frame::{decode, place, Ack, Drawn, Frame, Frames};
 use super::{followed, message_with_action, Visibility};
 use crate::{
-    design::{IconLine, TOOL},
+    design::{Button, IconLine, TOOL},
     session_view::{Link, SessionView},
 };
 

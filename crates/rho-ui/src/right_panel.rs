@@ -60,7 +60,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia},
     h_flex,
     list::ListItem,
@@ -106,7 +106,7 @@ pub(crate) use self::terminal::{Direction, PaneCommand};
 pub(crate) use self::terminal::{TerminalView, SYMBOLS_FONT};
 use crate::{
     confirm::{Confirmation, Stakes},
-    design::{space, CHROME, PANE_INSET, TOOL},
+    design::{space, Button, Touch as _, TouchMenu as _, CHROME, PANE_INSET, TOOL},
     machines::{Place, SessionKey},
     motion::{Heading, Openness, Pace, Shown, Toward},
     path_links::Located,
@@ -1733,19 +1733,21 @@ impl RightPanel {
         view: &WeakEntity<Self>,
         openable: &[(Surface, Option<SharedString>)],
         kind: Kind,
+        window: &Window,
     ) -> PopupMenu {
         for (ix, (surface, refused)) in openable.iter().enumerate() {
             if starts_work(openable, ix, kind) {
                 menu = menu.separator();
             }
             let (surface, view) = (*surface, view.clone());
-            menu = menu.item(
+            menu = menu.row(
                 PopupMenuItem::new(surface.label())
                     .icon(Icon::new(surface.icon()))
                     .disabled(refused.is_some())
                     .on_click(move |_, window, cx| {
                         let _ = view.update(cx, |this, cx| this.pick(surface, window, cx));
                     }),
+                window,
             );
         }
         menu
@@ -1774,6 +1776,7 @@ impl RightPanel {
                 _ => "Close",
             };
             Button::new(SharedString::from(format!("close-panel-tab-{id}")))
+                .keep_size()
                 .ghost()
                 .with_size(TAB.smaller())
                 .icon(IconName::Close)
@@ -1915,8 +1918,8 @@ impl RightPanel {
                             .accessibility_label("Open a surface")
                             .disabled(refused.is_some())
                             .tooltip(refused.unwrap_or_else(|| "Open a surface".into()))
-                            .dropdown_menu(move |menu, _, _| {
-                                Self::surface_menu(menu, &menu_view, &openable, kind)
+                            .dropdown_menu(move |menu, window, _| {
+                                Self::surface_menu(menu, &menu_view, &openable, kind, window)
                             })
                     }))
                     .child(
@@ -1965,7 +1968,7 @@ impl RightPanel {
                     this.pick(surface, window, cx);
                 })),
             };
-            rows.push(row.into_any_element());
+            rows.push(row.touch_row().into_any_element());
         }
         v_flex()
             .id("panel-surface-list")

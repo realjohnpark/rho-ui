@@ -25,6 +25,7 @@ use rho_ui_core::{
 use super::offers::{Offer, Offers};
 use crate::{
     configured::{named_model, Configured, ModelPromptDraft},
+    design::{Reach, Touch as _},
     machines::MachineId,
     rho_settings::{Loaded, RhoSettings},
     settings_view::{
@@ -370,26 +371,30 @@ impl ModelForm {
             .accessibility_label("Model")
             .placeholder("Pick a model")
             .search_placeholder("Find a model, or type provider/model")
-            .disabled(text.busy);
+            .disabled(text.busy)
+            .touch_row();
         let problem = fields.model_problem(cx);
         lined(field.child(models), problem, "model-prompt-model-line")
     }
 
-    fn mode_field(&self, text: &TextBox<'_>, cx: &App) -> Field {
+    fn mode_field(&self, text: &TextBox<'_>, window: &Window, cx: &App) -> Field {
         let Fields { mode, tried, .. } = self.fields.read(cx);
         let selected = MODES.iter().position(|(it, ..)| Some(*it) == *mode);
         let fields = self.fields.clone();
-        let modes = RadioGroup::horizontal("model-prompt-mode")
-            .selected_index(selected)
-            .disabled(text.busy)
-            .children(MODES.map(|(_, id, label)| Radio::new(id).label(label)))
-            .on_click(move |ix: &usize, _, cx| {
-                let picked = MODES.get(*ix).map(|(mode, ..)| *mode);
-                fields.update(cx, |fields, cx| {
-                    fields.mode = picked;
-                    cx.notify();
+        let modes =
+            RadioGroup::horizontal("model-prompt-mode")
+                .selected_index(selected)
+                .disabled(text.busy)
+                .children(MODES.map(|(_, id, label)| {
+                    Radio::new(id).label(label).touch_in(Reach::Line, window)
+                }))
+                .on_click(move |ix: &usize, _, cx| {
+                    let picked = MODES.get(*ix).map(|(mode, ..)| *mode);
+                    fields.update(cx, |fields, cx| {
+                        fields.mode = picked;
+                        cx.notify();
+                    });
                 });
-            });
         let missing = mode.is_none() && *tried == Tried::Yes;
         let problem = missing.then(|| "Pick one.".to_owned());
         lined(
@@ -493,7 +498,10 @@ impl Beside<Found> for ModelForm {
     }
 
     fn draw(&self, text: TextBox<'_>, window: &mut Window, cx: &mut App) -> AnyElement {
-        let (model, mode) = (self.model_field(&text, cx), self.mode_field(&text, cx));
+        let (model, mode) = (
+            self.model_field(&text, cx),
+            self.mode_field(&text, window, cx),
+        );
         let tried = self.fields.read(cx).tried == Tried::Yes;
         let missing = tried && text.text.trim().is_empty();
         let prompt = lined(

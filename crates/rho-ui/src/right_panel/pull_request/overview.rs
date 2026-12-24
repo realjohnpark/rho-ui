@@ -4,7 +4,7 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     input::{Input, InputEvent, InputState},
     menu::{DropdownMenu as _, PopupMenu, PopupMenuItem},
     Icon, IconName, Selectable as _,
@@ -17,7 +17,7 @@ use rho_ui_core::{
 
 use super::{header::full_name, rows::RowKeys, *};
 use crate::{
-    design::{CHROME, TOOL},
+    design::{Button, Touch as _, TouchMenu as _, CHROME, TOOL},
     machines::MachineId,
     pr_mark::state_shown,
     pull_requests::link_trouble,
@@ -107,6 +107,7 @@ impl Filters {
         mut menu: PopupMenu,
         view: &WeakEntity<PullRequestSurface>,
         agent: AgentLinks,
+        window: &Window,
         cx: &App,
     ) -> PopupMenu {
         let choice = |label: &'static str, next: Self| {
@@ -128,7 +129,7 @@ impl Filters {
                 ("Finished", Work::Finished),
             ] {
                 let checked = self.work == Some(stage);
-                menu = menu.item(
+                menu = menu.row(
                     choice(
                         label,
                         Self {
@@ -137,6 +138,7 @@ impl Filters {
                         },
                     )
                     .checked(checked),
+                    window,
                 );
             }
             menu = menu.separator();
@@ -144,7 +146,7 @@ impl Filters {
         menu = menu.label("Pull request");
         for status in GROUPS {
             let checked = self.status == Some(status);
-            menu = menu.item(
+            menu = menu.row(
                 choice(
                     look(status, cx).0,
                     Self {
@@ -153,10 +155,13 @@ impl Filters {
                     },
                 )
                 .checked(checked),
+                window,
             );
         }
-        menu.separator()
-            .item(choice("Clear filters", Self::default()).disabled(self == Self::default()))
+        menu.separator().row(
+            choice("Clear filters", Self::default()).disabled(self == Self::default()),
+            window,
+        )
     }
 }
 
@@ -233,7 +238,8 @@ impl Overview {
                             .aria_label("Find a linked PR")
                             .small()
                             .prefix(Icon::new(IconName::Search).small())
-                            .cleanable(true),
+                            .cleanable(true)
+                            .touch_row(),
                     ),
             )
             .child(
@@ -244,8 +250,8 @@ impl Overview {
                     .selected(active)
                     .accessibility_label(label)
                     .tooltip(label)
-                    .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, cx| {
-                        filters.menu(menu, &view, agent, cx)
+                    .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, cx| {
+                        filters.menu(menu, &view, agent, window, cx)
                     }),
             )
             .child(

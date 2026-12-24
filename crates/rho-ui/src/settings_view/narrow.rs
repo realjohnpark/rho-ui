@@ -6,7 +6,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::ObservedElement;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     setting::{SettingGroup, SettingItem, SettingPage, Settings as SettingsPanel},
     ActiveTheme as _,
 };
@@ -16,6 +16,7 @@ use gpui_kit::{
 };
 
 use super::{dialog_size, page_header, SettingsView, PAGES_REMS};
+use crate::design::Button;
 use crate::window_fit::Room;
 
 /// Room on the left of a page's title for the button back to the list.

@@ -5,7 +5,7 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::alert::AlertVariant;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::DialogFooter,
     form::{field, h_form, Field},
     h_flex,
@@ -22,7 +22,7 @@ use gpui_kit::{
 use rho_ui_core::{takes_tools, HookDraft, HookProblem, HooksConfigScope, TimeUnit};
 
 use super::{HookForm, Phase, LABEL_REMS};
-use crate::design::space;
+use crate::design::{space, Button, Reach, Touch as _};
 use crate::settings_view::configured::form::{alerted, lined, refused, Lines};
 use crate::settings_view::exit;
 
@@ -103,24 +103,29 @@ impl HookForm {
             .accessibility_label("When")
             .placeholder("On another event")
             .search_placeholder("Find an event…")
-            .disabled(saving);
+            .disabled(saving)
+            .touch_row();
         let mut fields = vec![field().label("When").child(event)];
         if takes_tools(draft.event) {
-            let tools = field()
-                .label("Tools")
-                .child(Input::new(&self.tools).id("hooks-tools").disabled(saving));
+            let tools = field().label("Tools").child(
+                Input::new(&self.tools)
+                    .id("hooks-tools")
+                    .disabled(saving)
+                    .touch_row(),
+            );
             fields.push(lined(tools, lines.at(Spot::Tools), "hooks-tools-line"));
         }
         fields
     }
 
     /// What it runs, and for how long at most.
-    fn runs(&self, lines: &Lines<Spot>, cx: &mut Context<'_, Self>) -> Vec<Field> {
+    fn runs(&self, lines: &Lines<Spot>, window: &Window, cx: &mut Context<'_, Self>) -> Vec<Field> {
         let saving = matches!(self.phase, Phase::Saving);
         let command = field().label("Command").child(
             Input::new(&self.command)
                 .id("hooks-command")
-                .disabled(saving),
+                .disabled(saving)
+                .touch_row(),
         );
         let command = lined(command, lines.at(Spot::Command), "hooks-command-line");
         let pick = cx.entity().downgrade();
@@ -132,7 +137,12 @@ impl HookForm {
                     .position(|unit| *unit == self.unit)
                     .unwrap_or_default(),
             )
-            .children(TimeUnit::ALL.map(|unit| Tab::new().label(unit_label(unit)).disabled(saving)))
+            .children(TimeUnit::ALL.map(|unit| {
+                Tab::new()
+                    .label(unit_label(unit))
+                    .disabled(saving)
+                    .touch_in(Reach::Area, window)
+            }))
             .on_click(move |ix: &usize, _, cx| {
                 let _ = pick.update(cx, |this, cx| this.set_unit(TimeUnit::ALL[*ix], cx));
             });
@@ -143,15 +153,19 @@ impl HookForm {
                     div().w(rems(6.)).child(
                         Input::new(&self.timeout)
                             .id("hooks-timeout")
-                            .disabled(saving),
+                            .disabled(saving)
+                            .touch_row(),
                     ),
                 )
                 .child(unit),
         );
         let timeout = lined(timeout, lines.at(Spot::Timeout), "hooks-timeout-line");
-        let env = field()
-            .label("Variables")
-            .child(Input::new(&self.env).id("hooks-env").disabled(saving));
+        let env = field().label("Variables").child(
+            Input::new(&self.env)
+                .id("hooks-env")
+                .disabled(saving)
+                .touch_row(),
+        );
         let env = lined(env, lines.at(Spot::Env), "hooks-env-line");
         vec![command, timeout, env]
     }
@@ -163,14 +177,15 @@ impl HookForm {
         let name = field().label("Name").child(
             Input::new(&self.name)
                 .id("hooks-name")
-                .disabled(saving || editing),
+                .disabled(saving || editing)
+                .touch_row(),
         );
         lined(name, lines.at(Spot::Name), "hooks-name-line")
     }
 
     /// The file it goes in, first: that decides how the command names its
     /// program, and whether the hook runs yet.
-    fn file_field(&self, cx: &mut Context<'_, Self>) -> Field {
+    fn file_field(&self, window: &Window, cx: &mut Context<'_, Self>) -> Field {
         let saving = matches!(self.phase, Phase::Saving);
         let editing = !self.base.is_new();
         if editing {
@@ -192,11 +207,16 @@ impl HookForm {
         let files = RadioGroup::vertical("hooks-saves")
             .selected_index(Some(selected))
             .disabled(saving)
-            .child(Radio::new("user").label(format!("Yours, {}", user.path)))
+            .child(
+                Radio::new("user")
+                    .label(format!("Yours, {}", user.path))
+                    .touch_in(Reach::Line, window),
+            )
             .child(
                 Radio::new("project")
                     .label(project_label)
-                    .disabled(project.is_none()),
+                    .disabled(project.is_none())
+                    .touch_in(Reach::Line, window),
             )
             .on_click(move |ix: &usize, _, cx| {
                 let file = match (*ix, &project_file) {
@@ -245,12 +265,12 @@ impl Render for HookForm {
         let lines = self.lines(&draft);
         let form = h_form()
             .label_width(window.rem_size() * LABEL_REMS)
-            .child(self.file_field(cx))
+            .child(self.file_field(window, cx))
             .children(self.base.is_new().then(|| self.name_field(&lines)));
         let execution = h_form()
             .label_width(window.rem_size() * LABEL_REMS)
             .children(self.when(&lines, &draft))
-            .children(self.runs(&lines, cx));
+            .children(self.runs(&lines, window, cx));
         let place = &self.target.place;
         let trust = self.target.spot(&self.file).untrusted.then(|| {
             alerted(

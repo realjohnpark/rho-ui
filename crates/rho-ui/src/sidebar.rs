@@ -54,7 +54,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     description_list::DescriptionList,
     empty::{Empty, EmptyDescription, EmptyHeader},
     h_flex,
@@ -81,7 +81,9 @@ use rho_ui_core::{
 use crate::confirm::{Confirmation, Stakes};
 use crate::{
     badge::{Badge, Mark},
-    design::{space, CHROME, FIELD, PANE_INSET, TOOL},
+    design::{
+        space, submenu_icon, Button, Touch, TouchMenu as _, CHROME, FIELD, FINGER, PANE_INSET, TOOL,
+    },
     held_menu::{HeldMenu, HeldMenuExt as _},
     logos,
     machines::{
@@ -138,6 +140,15 @@ const ASKING_LABEL_REMS: f32 = 9.;
 /// A shelf header's height.
 const HEADER_REMS: f32 = 2.5;
 
+/// The height of a one-line row's slot, `drawn` rem: on a phone's page, what
+/// is inside its gutters is a finger's.
+fn slot(drawn: f32, window: &Window) -> Rems {
+    match Room::of(window) {
+        Room::Sides => rems(drawn),
+        Room::Page => rems(drawn.max(FINGER / window.rem_size() + 2. * GUTTER_REMS)),
+    }
+}
+
 /// The sidebar's top row, open or collapsed, so the toggle sits at the same
 /// height in both, and as tall as the main pane's title bar.
 fn top_row() -> Rems {
@@ -166,12 +177,12 @@ use rail::{toggle_button, Layout};
 /// Each item's height. The gap's comes from the list's height instead; see
 /// [`SidebarView::render_list`].
 impl SidebarView {
-    fn item_rems(&self, item: Item, cx: &App) -> f32 {
+    fn item_rems(&self, item: Item, window: &Window, cx: &App) -> f32 {
         match item {
             Item::Draft(ix) => self.draft_layout(self.list.draft_at(ix), cx).height().0,
             Item::Session(ix) => self.inbox_layout(self.list.row_at(ix), cx).height().0,
-            Item::Shelved(_) | Item::More(_) => SHELVED_ROW_REMS,
-            Item::Header(_) | Item::Section(_) => HEADER_REMS,
+            Item::Shelved(_) | Item::More(_) => slot(SHELVED_ROW_REMS, window).0,
+            Item::Header(_) | Item::Section(_) => slot(HEADER_REMS, window).0,
             Item::Lead(ix) => self.lead_height(ix, cx).0,
             Item::Gap => 0.,
         }
@@ -1508,6 +1519,7 @@ impl SidebarView {
             let row_id = row.id.clone();
             return Some(
                 Button::new("unpin")
+                    .keep_size()
                     .ghost()
                     .tab_stop(false)
                     .with_size(TOOL)
@@ -1530,6 +1542,7 @@ impl SidebarView {
             let row_id = row.id.clone();
             let from = row.shelf;
             Button::new(id)
+                .keep_size()
                 .ghost()
                 .tab_stop(false)
                 .with_size(TOOL)
@@ -1553,6 +1566,7 @@ impl SidebarView {
             if snoozes.next().is_some() {
                 buttons.push(
                     Button::new("snooze")
+                        .keep_size()
                         .ghost()
                         .tab_stop(false)
                         .with_size(TOOL)
@@ -1626,11 +1640,11 @@ impl SidebarView {
                 }
                 Item::Shelved(row) => {
                     let row = self.list.row_at(row);
-                    self.render_shelved(row, tag(row), age_width, clock, cx)
+                    self.render_shelved(row, tag(row), age_width, clock, window, cx)
                 }
-                Item::Header(which) => self.render_shelf_header(which, cx),
-                Item::Section(line) => self.render_section_header(line, cx),
-                Item::More(which) => self.render_show_more(which, cx),
+                Item::Header(which) => self.render_shelf_header(which, window, cx),
+                Item::Section(line) => self.render_section_header(line, window, cx),
+                Item::More(which) => self.render_show_more(which, window, cx),
                 Item::Lead(ix) => {
                     let row = self.list.row_at(ix);
                     self.render_lead(ix, tag(row), clock, &view, cx)
@@ -1680,6 +1694,7 @@ impl SidebarView {
         };
         let discard = state.hovered.then(|| {
             Button::new("discard-draft")
+                .keep_size()
                 .ghost()
                 .tab_stop(false)
                 .with_size(TOOL)
@@ -1748,15 +1763,17 @@ impl SidebarView {
             }))
             .map(|this| Self::pressable(this, RowId::Draft(draft.id), cx))
             .map(|this| {
-                let discard = move |menu: PopupMenu, _: &mut Window, _: &mut Context<'_, _>| {
-                    menu.item(
-                        PopupMenuItem::new("Discard draft")
-                            .icon(Icon::new(Lucide::Trash))
-                            .on_click(on_view(&view, move |_, _, cx| {
-                                cx.emit(SidebarEvent::DiscardDraft(id));
-                            })),
-                    )
-                };
+                let discard =
+                    move |menu: PopupMenu, window: &mut Window, _: &mut Context<'_, _>| {
+                        menu.row(
+                            PopupMenuItem::new("Discard draft")
+                                .icon(Icon::new(Lucide::Trash))
+                                .on_click(on_view(&view, move |_, _, cx| {
+                                    cx.emit(SidebarEvent::DiscardDraft(id));
+                                })),
+                            window,
+                        )
+                    };
                 self.with_menu(this, RowId::Draft(draft.id), discard, cx)
             });
         div()
@@ -1896,6 +1913,7 @@ impl SidebarView {
                 let from = row.shelf;
                 Some(
                     Button::new(id)
+                        .keep_size()
                         .ghost()
                         .tab_stop(false)
                         .with_size(TOOL)
@@ -1928,6 +1946,7 @@ impl SidebarView {
         machine: Option<MachineTag>,
         age_width: Pixels,
         clock: Clock,
+        window: &Window,
         cx: &Context<'_, Self>,
     ) -> AnyElement {
         let theme = cx.theme();
@@ -1997,10 +2016,10 @@ impl SidebarView {
             .ml_3()
             .content(move |_, _, cx| card.render(cx));
         let view = cx.weak_entity();
-        let line = self.row_frame(rems(SHELVED_ROW_REMS), row, state, line, &view, cx);
+        let line = self.row_frame(slot(SHELVED_ROW_REMS, window), row, state, line, &view, cx);
         div()
             .w_full()
-            .h(rems(SHELVED_ROW_REMS))
+            .h(slot(SHELVED_ROW_REMS, window))
             .child(trigger.trigger(line))
             .into_any_element()
     }
@@ -2008,7 +2027,12 @@ impl SidebarView {
     /// "Snoozed 1 ⌄": the shelf's name and how many families it holds, a
     /// session and those it started counting once; a click opens or folds
     /// it, unless a search holds it open.
-    fn render_shelf_header(&self, which: Shelf, cx: &Context<'_, Self>) -> AnyElement {
+    fn render_shelf_header(
+        &self,
+        which: Shelf,
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) -> AnyElement {
         let id = match which {
             Shelf::Snoozed => "toggle-snoozed",
             Shelf::Settled | Shelf::Active => "toggle-settled",
@@ -2019,7 +2043,7 @@ impl SidebarView {
         let row = RowId::Shelf(which);
         let header =
             fold_header(id, label, count, Vec::new(), fold, row.clone(), cx).aria_label(label);
-        header_slot(self.cursor.mark(header, &row, cx))
+        header_slot(self.cursor.mark(header, &row, cx), window)
     }
 
     /// "Leads · 3 ⌄" or "Sessions · 5 ⌄": how many rows the section has; a
@@ -2027,7 +2051,12 @@ impl SidebarView {
     /// which leaves out the chevron. Folded, it says how many want the user,
     /// in their rows' colors, as a fold line does:
     /// "Leads · 3 · 2 need you · 1 done ›".
-    fn render_section_header(&self, line: SectionLine, cx: &Context<'_, Self>) -> AnyElement {
+    fn render_section_header(
+        &self,
+        line: SectionLine,
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) -> AnyElement {
         let theme = cx.theme();
         let section = line.section;
         let id = match section {
@@ -2056,12 +2085,17 @@ impl SidebarView {
             cx,
         )
         .aria_label(label);
-        header_slot(self.cursor.mark(header, &row, cx))
+        header_slot(self.cursor.mark(header, &row, cx), window)
     }
 
     /// "Show 25 more" under a shelf that holds back sessions, or as many as
     /// it holds back when fewer.
-    fn render_show_more(&self, which: Shelf, cx: &Context<'_, Self>) -> AnyElement {
+    fn render_show_more(
+        &self,
+        which: Shelf,
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) -> AnyElement {
         let id = match which {
             Shelf::Snoozed => "more-snoozed",
             Shelf::Settled | Shelf::Active => "more-settled",
@@ -2088,7 +2122,7 @@ impl SidebarView {
             .size_full()
             .child(button);
         div()
-            .h(rems(SHELVED_ROW_REMS))
+            .h(slot(SHELVED_ROW_REMS, window))
             .px_2()
             .py(rems(GUTTER_REMS))
             .child(self.cursor.mark(row, &RowId::More(which), cx))
@@ -2152,7 +2186,7 @@ impl SidebarView {
             .list
             .items()
             .iter()
-            .map(|&item| size(Pixels::ZERO, rem * self.item_rems(item, cx)))
+            .map(|&item| size(Pixels::ZERO, rem * self.item_rems(item, window, cx)))
             .collect();
         // The gap takes whatever height the rows leave, pushing the shelves
         // to the bottom; once they overflow it is gone.
@@ -2335,7 +2369,8 @@ impl SidebarView {
                         Lucide::Play,
                         DaemonAction::Connect(machine.clone()),
                     )
-                    .flex_shrink_0(),
+                    .flex_shrink_0()
+                    .touch_area(),
                 )
                 .into_any_element(),
         };
@@ -2537,6 +2572,7 @@ fn machine_alert(
         .gap(space::PART)
         .child(div().id(id).test_support().child(alert.small()))
         .when(!buttons.is_empty(), |this| {
+            let buttons = buttons.into_iter().map(Touch::touch_area);
             this.child(h_flex().justify_end().gap(space::PART).children(buttons))
         })
         .into_any_element()
@@ -2603,7 +2639,7 @@ fn quiet_line(
                 .child(Icon::new(icon).xsmall().flex_shrink_0())
                 .child(div().min_w_0().truncate().child(text)),
         )
-        .children(button.map(Styled::flex_shrink_0))
+        .children(button.map(|button| button.flex_shrink_0().touch_area()))
         .into_any_element()
 }
 
@@ -2695,7 +2731,8 @@ impl SidebarView {
             // Its fill marks it at rest; Kit's focus ring still draws over
             // this.
             .border_color(cx.theme().transparent)
-            .cleanable(true);
+            .cleanable(true)
+            .touch_row();
         // Tab goes in the order things are drawn. The search is drawn after
         // what is beside and under it, so that Tab goes from it to the list.
         // The header's inset, so the filter lines up under New session.
@@ -2822,9 +2859,9 @@ fn fold_header(
 }
 
 /// `header` in its slot of the list.
-fn header_slot(header: impl IntoElement) -> AnyElement {
+fn header_slot(header: impl IntoElement, window: &Window) -> AnyElement {
     div()
-        .h(rems(HEADER_REMS))
+        .h(slot(HEADER_REMS, window))
         .px_2()
         .py(rems(GUTTER_REMS))
         .child(header)
@@ -3235,12 +3272,13 @@ fn row_menu(
         .filter(|focused| !list.contains(focused, window))
         .unwrap_or_else(|| list.clone());
     let delete = delete_item(view, row, back.clone());
-    let mut menu = menu.item(
+    let mut menu = menu.row(
         PopupMenuItem::new("Rename…")
             .icon(Icon::new(Lucide::Pencil))
             .on_click(on_view(view, move |this, window, cx| {
                 this.start_rename(&id, back.clone(), window, cx);
             })),
+        window,
     );
     if let Some(pin) = row.pin {
         let (pin_icon, pin_label) = match pin {
@@ -3248,12 +3286,13 @@ fn row_menu(
             Pin::Pin => (Lucide::Pin, "Pin"),
         };
         let id = row.id.clone();
-        menu = menu.item(
+        menu = menu.row(
             PopupMenuItem::new(pin_label)
                 .icon(Icon::new(pin_icon))
                 .on_click(on_view(view, move |this, _, cx| {
                     this.set_pinned(&id, pin, cx);
                 })),
+            window,
         );
     }
     if view.upgrade().is_some_and(|view| {
@@ -3262,12 +3301,13 @@ fn row_menu(
             || list.row(&row.id).is_some_and(|row| row.kind == Kind::Lead)
     }) {
         let id = row.id.clone();
-        menu = menu.item(
+        menu = menu.row(
             PopupMenuItem::new("Open Agents")
                 .icon(Icon::new(Lucide::Network))
                 .on_click(on_view(view, move |_, _, cx| {
                     cx.emit(SidebarEvent::Agents(id.clone()));
                 })),
+            window,
         );
     }
     menu = move_menu(menu, view, row, window, cx);
@@ -3281,14 +3321,16 @@ fn row_menu(
     }) {
         let target = view.clone();
         menu = menu.submenu_with_icon(
-            Some(Icon::new(Lucide::Plug)),
+            Some(submenu_icon(Lucide::Plug, window)),
             format!("All via {}", group.title),
             window,
             cx,
             move |menu, window, cx| move_menu(menu, &target, &group, window, cx),
         );
     }
-    copy_menu(menu, row, window, cx).separator().item(delete)
+    copy_menu(menu, row, window, cx)
+        .separator()
+        .row(delete, window)
 }
 
 /// Only the moves, shared with a holder's menu.
@@ -3304,12 +3346,13 @@ fn move_menu(
     for &action in row.offered {
         if !matches!(action, ShelfAction::Snooze(_)) {
             let id = row.id.clone();
-            menu = menu.item(
+            menu = menu.row(
                 PopupMenuItem::new(action.label())
                     .icon(action.icon())
                     .on_click(on_view(view, move |this, _, cx| {
                         this.shelve(&id, from, action, cx);
                     })),
+                window,
             );
         }
     }
@@ -3349,19 +3392,19 @@ fn snooze_menu(
     let (view, id) = (view.clone(), row.id.clone());
     let from = row.shelf;
     menu.submenu_with_icon(
-        Some(Icon::new(Lucide::AlarmClock)),
+        Some(submenu_icon(Lucide::AlarmClock, window)),
         "Snooze",
         window,
         cx,
-        move |menu, _, _| {
+        move |menu, window, _| {
             snoozes.iter().fold(menu, |menu, &(action, snooze)| {
                 let id = id.clone();
-                menu.item(PopupMenuItem::new(snooze.long).on_click(on_view(
-                    &view,
-                    move |this, _, cx| {
+                menu.row(
+                    PopupMenuItem::new(snooze.long).on_click(on_view(&view, move |this, _, cx| {
                         this.shelve(&id, from, action, cx);
-                    },
-                )))
+                    })),
+                    window,
+                )
             })
         },
     )
@@ -3381,16 +3424,19 @@ fn copy_menu(
         ("Folder path", row.cwd.display().to_string()),
     ];
     menu.submenu_with_icon(
-        Some(Icon::new(Lucide::Copy)),
+        Some(submenu_icon(Lucide::Copy, window)),
         "Copy",
         window,
         cx,
-        move |menu, _, _| {
+        move |menu, window, _| {
             copies.iter().fold(menu, |menu, (label, text)| {
                 let text = text.clone();
-                menu.item(PopupMenuItem::new(*label).on_click(move |_, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
-                }))
+                menu.row(
+                    PopupMenuItem::new(*label).on_click(move |_, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                    }),
+                    window,
+                )
             })
         },
     )

@@ -11,8 +11,7 @@ use std::{borrow::Cow, cell::Cell, collections::HashMap, ops::Range, rc::Rc, tim
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::{TestSupportExt as _, TextSelection};
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    button::ButtonVariants as _,
     collapsible::Collapsible,
     diff::{Diff, DiffFile, DiffFileStatus, DiffState},
     h_flex,
@@ -36,7 +35,7 @@ use rho_ui_core::{
     ToolBody, ToolCall, ToolFact, ToolKind, ToolStatus, TurnInstant,
 };
 
-use crate::design::space;
+use crate::design::{space, Button, Clipboard};
 use crate::{
     attachments::Preview,
     lightbox,

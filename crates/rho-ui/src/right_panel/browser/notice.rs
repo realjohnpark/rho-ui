@@ -6,11 +6,8 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    live_region::LiveRegion,
-    spinner::Spinner,
-    v_flex, ActiveTheme as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, live_region::LiveRegion, spinner::Spinner, v_flex,
+    ActiveTheme as _, Icon, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -19,7 +16,7 @@ use gpui_kit::{
 };
 
 use super::{BrowserSurface, Down};
-use crate::design::space;
+use crate::design::{space, Button};
 
 /// A notice over the page: `mark`, the whole of `text`, then `action`.
 /// Kit's `Alert` has no room for an action, and lets the page through.

@@ -39,8 +39,8 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex, ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _,
+    button::ButtonVariants as _, h_flex, ActiveTheme as _, Disableable as _, Icon, IconName,
+    Sizable as _,
 };
 use gpui_kit::{
     div, AnyElement, App, Context, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -54,7 +54,7 @@ use rho_ui_core::{
 use super::rewind_dialog::{self, snippet, Asked};
 use super::{Loading, SessionView};
 use crate::composer::Given;
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, TOOL};
 use crate::transcript::{Marks, Move, MoveKind, TreeRead, Viewport};
 use crate::words::{counted, listed};
 

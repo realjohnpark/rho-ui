@@ -13,9 +13,8 @@ use std::{cell::Cell, rc::Rc};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    dialog::DialogEntrance,
-    h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _, ThemeStyled as _, WindowExt as _,
+    button::ButtonVariants as _, dialog::DialogEntrance, h_flex, v_flex, ActiveTheme as _, Icon,
+    Sizable as _, ThemeStyled as _, WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -28,8 +27,9 @@ use gpui_kit::{
 
 use self::drawing::{Drawing, Sharp};
 use crate::attachments::ImagePreview;
+use crate::confirm::{open_dialog, to_the_edges, Corner};
 use crate::decoded;
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, TOOL};
 use crate::download;
 use crate::keys::{in_page, main_modifier};
 
@@ -99,7 +99,7 @@ pub(crate) fn open(picture: Picture, caption: SharedString, window: &mut Window,
     }
     let view = cx.new(|cx| Lightbox::new(picture, caption, cx));
     let first = Cell::new(true);
-    crate::confirm::open_dialog(window, cx, move |dialog, window, cx| {
+    open_dialog(window, cx, move |dialog, window, cx| {
         // The view takes the keys, once: the dialog's own Escape still
         // reaches the dialog, which holds the view.
         if first.replace(false) {
@@ -109,12 +109,13 @@ pub(crate) fn open(picture: Picture, caption: SharedString, window: &mut Window,
         let stage = stage_size(window, cx);
         let pad = window.rem_size() * PAD_REMS;
         let view = view.clone();
-        dialog
+        let dialog = dialog
             .entrance(DialogEntrance::Fade)
             .centered()
-            .w(stage.width + pad * 2.)
-            .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .w(stage.width + pad * 2.);
+        to_the_edges(dialog, Corner::Close, window, move |content, _, _| {
+            content.child(view.clone())
+        })
     });
 }
 

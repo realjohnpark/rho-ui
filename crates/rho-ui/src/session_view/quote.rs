@@ -5,14 +5,14 @@ use std::time::Duration;
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::{Positioner, TestSupportExt as _, TextSelection};
-use gpui_kit::component::{button::Button, ElementExt as _, Sizable as _, ThemeStyled as _};
+use gpui_kit::component::{ElementExt as _, Sizable as _, ThemeStyled as _};
 use gpui_kit::{
     deferred, div, point, px, Anchor, Context, Focusable as _, InteractiveElement as _,
     IntoElement, MouseButton, ParentElement as _, Pixels, Point, Styled as _, Task, Window,
 };
 
 use super::SessionView;
-use crate::design::TOOL;
+use crate::design::{Button, TOOL};
 
 /// The "Add to prompt" button of the text selected in the transcript.
 #[derive(Default)]

@@ -11,10 +11,8 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    list::ListItem,
-    v_flex, ActiveTheme as _, Icon, Sizable as _, Theme,
+    button::ButtonVariants as _, h_flex, list::ListItem, v_flex, ActiveTheme as _, Icon,
+    Sizable as _, Theme,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -27,7 +25,7 @@ use rho_ui_core::{
 };
 
 use super::{Ix, Transcript};
-use crate::design::{self, space};
+use crate::design::{self, space, Button, Touch as _};
 use crate::plain;
 use crate::pr_mark::{mark_label, pr_mark};
 use crate::pull_requests::Mark;
@@ -269,7 +267,10 @@ pub(crate) fn render(
             let open = Rc::clone(open);
             item.on_click(move |_, window, cx| open(&target, window, cx))
         });
-    v_flex().children(header).child(item).into_any_element()
+    v_flex()
+        .children(header)
+        .child(item.touch_row())
+        .into_any_element()
 }
 
 /// How the child ends, leading its card on its title's line.
@@ -426,6 +427,7 @@ pub(crate) fn excerpt(call: &ChildCall) -> Option<SharedString> {
 fn open_button(id: &SharedString, target: Link, label: &'static str, open: &OpenHandler) -> Button {
     let open = Rc::clone(open);
     Button::new(SharedString::from(format!("{id}-open")))
+        .keep_size()
         .ghost()
         .xsmall()
         .icon(Icon::new(Lucide::PanelLeftOpen))

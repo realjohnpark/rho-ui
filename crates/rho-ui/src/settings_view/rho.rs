@@ -26,7 +26,6 @@ use gpui_kit::component::{
     input::{Input, InputEvent, InputState, MaskPattern, NumberInput},
     select::Select,
     setting::{RenderOptions, SettingField, SettingItem},
-    switch::Switch,
     v_flex, ActiveTheme as _, Disableable as _, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
@@ -50,7 +49,7 @@ use super::{
 use crate::{
     brand,
     confirm::{Confirmation, Stakes},
-    design::space,
+    design::{space, Switch, Touch as _},
     machines::{MachineId, Machines},
     rho_settings::{Loaded, Problem, RhoSettings, Tried},
     window_fit::Room,
@@ -693,7 +692,8 @@ impl SettingsView {
                         .aria_label(label.clone())
                         .with_size(options.size())
                         .w(rems(CONTROL_REMS))
-                        .max_w_full();
+                        .max_w_full()
+                        .touch_row();
                     let setting = setting.clone();
                     reverting(&state, move |cx| setting.give_up(cx), input).into_any_element()
                 })
@@ -709,6 +709,7 @@ impl SettingsView {
                             .w(rems(CONTROL_REMS))
                             .max_w_full()
                             .menu_width(menu_width(20., window))
+                            .touch_row()
                             .into_any_element()
                     }),
                     // A daemon that can't list the models: the model only
@@ -756,7 +757,8 @@ impl SettingsView {
             let input = match unit {
                 Some(unit) => input.suffix(unit),
                 None => input,
-            };
+            }
+            .touch_row();
             let field = if uncapped {
                 div().child(input)
             } else {
@@ -775,6 +777,7 @@ impl SettingsView {
                             this.toggle_cap(&setting, window, cx);
                         });
                     })
+                    .touch_line()
             });
             h_flex()
                 .w(rems(CONTROL_REMS))

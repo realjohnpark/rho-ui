@@ -3,8 +3,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _, Size, Theme,
+    button::ButtonVariants as _, h_flex, v_flex, ActiveTheme as _, Icon, Sizable as _, Size, Theme,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -17,7 +16,7 @@ use super::{
     inbox::row_height, project_line, status, surface, title_line, Clock, SidebarEvent, SidebarView,
     LINE_REMS, MACHINE_LABEL_REMS,
 };
-use crate::design::space;
+use crate::design::{space, Button};
 use crate::machines::{MachineTag, SessionKey};
 use crate::pr_mark::state_shown;
 use crate::project_stack::stacked_width;

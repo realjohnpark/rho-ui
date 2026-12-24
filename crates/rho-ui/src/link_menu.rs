@@ -28,6 +28,7 @@ use rho_ui_core::PullRequestId;
 use url::{Host, Url};
 
 use crate::{
+    design::TouchMenu as _,
     desktop::{self, FileAct, Handed},
     download,
     path_links::{LinksEvent, Located, PathLinks},
@@ -344,15 +345,21 @@ pub(crate) fn on_url_click(
 }
 
 /// `menu` with `entries` added, handing what is picked to `on_pick`.
-pub(crate) fn fill(menu: PopupMenu, entries: Vec<Entry>, on_pick: &PickHandler) -> PopupMenu {
+pub(crate) fn fill(
+    menu: PopupMenu,
+    entries: Vec<Entry>,
+    on_pick: &PickHandler,
+    window: &Window,
+) -> PopupMenu {
     entries.into_iter().fold(menu, |menu, entry| match entry {
         Entry::Separator => menu.separator(),
         Entry::Item { label, icon, pick } => {
             let on_pick = Rc::clone(on_pick);
-            menu.item(
+            menu.row(
                 PopupMenuItem::new(label)
                     .icon(Icon::new(icon))
                     .on_click(move |_, window, cx| on_pick(pick.clone(), window, cx)),
+                window,
             )
         }
     })

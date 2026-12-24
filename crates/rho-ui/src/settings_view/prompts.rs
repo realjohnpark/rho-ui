@@ -22,7 +22,6 @@ use std::rc::Rc;
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::Button,
     setting::{RenderOptions, SettingField, SettingItem},
     Sizable as _,
 };
@@ -38,6 +37,7 @@ use super::{
     detailed::DetailedRow,
     status_mark, Destination, Mark, Section, SettingsView,
 };
+use crate::design::Button;
 use crate::{
     configured::{Answer, ChangeState, Configured, GlobalFile, Outcome},
     machines::MachineId,

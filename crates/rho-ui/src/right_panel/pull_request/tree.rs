@@ -7,10 +7,7 @@
 //! says what of the tree isn't there.
 
 use gpui_kit::assets::IconName as Lucide;
-use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    Icon,
-};
+use gpui_kit::component::{button::ButtonVariants as _, Icon};
 use rho_ui_core::{
     session_list::{EndedPrs, FoldEnded, Listing, Naming, PrList, PrTree, TreePr, Urgency},
     Kind, PullRequestState,

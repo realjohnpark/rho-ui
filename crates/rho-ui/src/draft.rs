@@ -64,11 +64,8 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    alert::Alert,
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    input::InputEvent,
-    v_flex, ActiveTheme as _, Icon, Sizable as _, WindowExt as _,
+    alert::Alert, button::ButtonVariants as _, h_flex, input::InputEvent, v_flex, ActiveTheme as _,
+    Icon, Sizable as _, WindowExt as _,
 };
 use gpui_kit::{
     div, rems, AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
@@ -82,7 +79,7 @@ use rho_ui_core::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::design::{problem_line, quiet, space, CONTENT_WIDTH};
+use crate::design::{problem_line, quiet, space, Button, Touch as _, Touched, CONTENT_WIDTH};
 use crate::{
     auths::Auths,
     composer::{self, Composer, ComposerMode, ComposerState},
@@ -1969,7 +1966,7 @@ impl DraftView {
             )
     }
 
-    fn question(headline: String, way_out: Button) -> impl IntoElement {
+    fn question(headline: String, way_out: Touched<Button>) -> impl IntoElement {
         v_flex()
             .items_center()
             .gap_1()
@@ -1991,7 +1988,7 @@ impl DraftView {
     /// project, back to the project window from none, or with no project
     /// at all yet, Add a project…. A lead's draft clears its picks instead
     /// of going to No project.
-    fn way_out(&self, cx: &mut Context<'_, Self>) -> Button {
+    fn way_out(&self, cx: &mut Context<'_, Self>) -> Touched<Button> {
         let muted = cx.theme().muted_foreground;
         let has_projects = self.picker.read(cx).has_projects(cx);
         let picked = !self.added_indices(cx).is_empty();
@@ -2028,5 +2025,6 @@ impl DraftView {
         }
         .custom(quiet(cx))
         .xsmall()
+        .touch_area()
     }
 }

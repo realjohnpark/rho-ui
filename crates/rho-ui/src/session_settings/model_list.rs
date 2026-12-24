@@ -39,7 +39,6 @@ use std::cmp::Ordering;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     label::Label,
     list::{ListDelegate, ListItem, ListState},
@@ -63,7 +62,9 @@ use super::install::{install_item, sign_in_item, Attempt, InstallFocus, Offer, O
 use super::panel::{content_width, PANEL_INSET};
 use super::providers::{ProviderLabel, ProviderNames};
 use super::{Availability, SessionSettings};
-use crate::design::{space, DISABLED_OPACITY, LIST_ROW, TOOL};
+use crate::design::{
+    space, touch_size, Button, Touch as _, Touched, DISABLED_OPACITY, LIST_ROW, TOOL,
+};
 use crate::logos;
 use crate::model_refresh::{sentence, ModelRefresh};
 use crate::previews;
@@ -865,11 +866,8 @@ fn rho_letter(size: Rems) -> Div {
 const REASON_TEXT: Rems = Rems(0.75);
 
 /// How many of a reason's lines a row holds: a [`LIST_ROW`] of 2 rem holds
-/// two lines of [`REASON_TEXT`] at [`REASON_LEADING`].
+/// two lines of [`REASON_TEXT`].
 const REASON_LINES: usize = 2;
-
-/// The line height of a reason, so [`REASON_LINES`] fill a row.
-const REASON_LEADING: Rems = Rems(LIST_ROW.0 / 2.);
 
 /// How a reason wraps: on the text lane, to the row's far inset, in the UI
 /// font at [`REASON_TEXT`], as the window draws them. The list sizes every
@@ -1148,12 +1146,13 @@ fn label_row(id: String) -> ListItem {
 }
 
 /// Lines of a reason, which follows the heading of `runtime`: the `n`th row
-/// under it.
+/// under it, `row` tall.
 fn reason_item(
     runtime: Option<Runtime>,
     n: usize,
     lines: &SharedString,
     tone: Tone,
+    row: Pixels,
     cx: &App,
 ) -> ListItem {
     let theme = cx.theme();
@@ -1170,7 +1169,7 @@ fn reason_item(
             None,
             v_flex()
                 .text_size(REASON_TEXT)
-                .line_height(REASON_LEADING)
+                .line_height(row / 2.)
                 .text_color(match tone {
                     Tone::State | Tone::Output => theme.muted_foreground,
                     Tone::Failure => theme.danger,
@@ -1585,7 +1584,7 @@ pub(crate) fn runtime_id(runtime: Runtime) -> &'static str {
 }
 
 impl ListDelegate for ModelList {
-    type Item = ListItem;
+    type Item = Touched<ListItem>;
 
     fn perform_search(
         &mut self,
@@ -1611,9 +1610,9 @@ impl ListDelegate for ModelList {
     fn render_item(
         &mut self,
         ix: IndexPath,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, ListState<Self>>,
-    ) -> Option<ListItem> {
+    ) -> Option<Self::Item> {
         let theme = cx.theme();
         let runtime = self
             .shown
@@ -1643,7 +1642,8 @@ impl ListDelegate for ModelList {
             }
             Row::SignIn(runtime, why) => sign_in_item(*runtime, why, cx),
             Row::Reason(lines, tone) => {
-                reason_item(runtime, ix.row.saturating_sub(1), lines, *tone, cx)
+                let row = touch_size(LIST_ROW, window);
+                reason_item(runtime, ix.row.saturating_sub(1), lines, *tone, row, cx)
             }
             Row::Default { resolves_to } => ListItem::new("model-started-default")
                 .rounded(theme.radius)
@@ -1706,7 +1706,7 @@ impl ListDelegate for ModelList {
                     ))
             }
         };
-        Some(item.px(ROW_INSET).text_sm().h(LIST_ROW))
+        Some(item.px(ROW_INSET).text_sm().h(LIST_ROW).touch_row())
     }
 
     /// What no match offers: refreshing the model lists, as for a model

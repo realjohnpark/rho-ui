@@ -1,12 +1,11 @@
 use super::super::subscriptions::{Group, Kind, Provider as Service, Remaining, Row, Summary};
 use super::{detail, leading, meter, window_text, window_times, Layout, Member};
+use crate::design::Button;
 use crate::logos;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    progress::Progress,
-    v_flex, ActiveTheme as _, IconName, Sizable as _,
+    button::ButtonVariants as _, h_flex, progress::Progress, v_flex, ActiveTheme as _, IconName,
+    Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{

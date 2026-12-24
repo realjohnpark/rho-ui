@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::DialogEntrance,
     h_flex,
     setting::{RenderOptions, SettingItem},
@@ -16,7 +16,7 @@ use gpui_kit::{
     ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use crate::design::space;
+use crate::design::{space, Button};
 
 /// Room for a description and its source, or a warning and context.
 const SHOWN: usize = 2;
@@ -174,7 +174,8 @@ impl DetailedRow {
                 .flex_shrink_1()
                 .tooltip("Show details")
                 .accessibility_label(format!("Show all of {}", self.title))
-                .child(name)
+                // Kit centers what a button wider than it holds.
+                .child(name.flex_grow(1.))
                 .on_click(move |_, window, cx| row.open(window, cx));
             h_flex().w_full().child(more)
         } else {

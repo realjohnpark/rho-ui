@@ -198,6 +198,7 @@ mod terminal;
 mod themes;
 mod title_bar;
 mod tool_steps;
+mod touch_sizes;
 mod transcript_keys;
 mod turn_endings;
 mod turn_rail;

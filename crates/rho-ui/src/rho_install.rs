@@ -28,8 +28,7 @@ use web_time::Instant;
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    alert::Alert, button::Button, clipboard::Clipboard, h_flex, spinner::Spinner, v_flex,
-    ActiveTheme as _, IconName, Sizable as _, Size,
+    alert::Alert, h_flex, spinner::Spinner, v_flex, ActiveTheme as _, IconName, Sizable as _, Size,
 };
 use gpui_kit::{
     div, AnyElement, App, Context, Div, Entity, EventEmitter, InteractiveElement as _, IntoElement,
@@ -42,7 +41,7 @@ use rho_ui_core::{
 use rho_ui_core::{BridgeTarget, DaemonTarget};
 
 use crate::{
-    design::space,
+    design::{space, Button, Clipboard},
     machines::{MachineId, MachineStatus, Machines},
     workspaces::tilde,
 };

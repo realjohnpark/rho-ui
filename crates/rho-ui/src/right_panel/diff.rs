@@ -14,7 +14,6 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     diff::{Diff, DiffFile, DiffFileStatus, DiffLinePosition, DiffLineRange, DiffSide, DiffState},
     h_flex,
     spinner::Spinner,
@@ -36,7 +35,7 @@ use super::{
     links::TabLinks,
     message, message_with_action, RefreshAt,
 };
-use crate::design::{space, IconLine};
+use crate::design::{space, Button, IconLine};
 use crate::{
     design::OnIconLine as _,
     folders::NoHost,
@@ -551,8 +550,8 @@ fn file_header(
         .when(counted, |this| {
             this.child(line_counts(file.additions(), file.deletions(), cx))
         })
-        .held_menu(&header.menu, move |menu, _, cx| {
-            links.file_menu(&repository, &menu_path, menu, cx)
+        .held_menu(&header.menu, move |menu, window, cx| {
+            links.file_menu(&repository, &menu_path, menu, window, cx)
         })
 }
 

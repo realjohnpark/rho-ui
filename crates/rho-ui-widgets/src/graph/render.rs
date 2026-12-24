@@ -237,7 +237,7 @@ impl<Id: Clone + Eq + Hash + Into<ElementId> + 'static> RenderOnce for Graph<Id>
                     .children(nodes),
             );
         let content = pan_zoom::on_canvas(world, canvas, view);
-        let controls = scene.controls(view.zoom(), self.tools);
+        let controls = scene.controls(view.zoom(), canvas.control, self.tools);
         let graph = scene
             .root(&root, self.label)
             .child(scene.pinch_area())

@@ -202,6 +202,12 @@ fn a_page_without_machines_offers_to_add_one() {
     scale_window(&mut ui, 100, PHONE);
     ui.act(|window, _| assert!(is_in_settings(window, "machines-none-add")));
     shots(&mut ui, "phone");
+    // The graph leaves it its whole height on the smallest phone.
+    ui.click("machines-view-graph");
+    scale_window(&mut ui, 100, (320., 568.));
+    let [button, view] = ["machines-none-add", "machine-graph-view"].map(|id| ui.bounds_of(id));
+    assert!(button.bottom() <= view.bottom(), "{button:?} in {view:?}");
+    shots(&mut ui, "small-phone");
 }
 
 /// A settings search finds the page by its tools' names, and by the names

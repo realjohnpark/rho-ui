@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{Input, InputEvent, InputState},
     list::ListItem,
@@ -37,7 +37,7 @@ use gpui_kit::{
 use rho_ui_core::{Daemon, Kind, Session, SessionId};
 
 use crate::{
-    design::{space, FIELD},
+    design::{space, Button, Touch as _, FIELD},
     folders::Typed,
     hang_point::HangPoint,
     machines::{MachineId, Place},
@@ -517,6 +517,7 @@ impl AddedDirs {
                 });
             })
             .child(project_row(workspace, cx))
+            .touch_row()
         });
         Some(section(
             "Your projects",
@@ -576,7 +577,7 @@ fn render_box(this: &WeakEntity<AddedDirs>, form: &AddForm) -> impl IntoElement 
                 .test_support()
                 .flex_1()
                 .min_w_0()
-                .child(Input::new(&form.input).with_size(FIELD)),
+                .child(Input::new(&form.input).with_size(FIELD).touch_row()),
         )
         .child(
             Button::new("added-dirs-add")

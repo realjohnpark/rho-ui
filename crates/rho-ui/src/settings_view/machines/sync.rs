@@ -8,11 +8,8 @@ use std::collections::BTreeSet;
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    checkbox::Checkbox,
-    h_flex,
-    setting::RenderOptions,
-    v_flex, Disableable as _, Size,
+    button::ButtonVariants as _, checkbox::Checkbox, h_flex, setting::RenderOptions, v_flex,
+    Disableable as _, Size,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -27,7 +24,7 @@ use rho_ui_core::{AuthStatus, AuthSummary};
 
 use super::rows::{section, Row};
 use super::SettingsView;
-use crate::design::space;
+use crate::design::{space, Button, Touch as _};
 use crate::settings_view::{status_mark, MachineDropdown, Mark, Tone};
 use crate::words::{leading, listed};
 use crate::{
@@ -478,6 +475,7 @@ pub(super) fn diff_section(
             .checked(all)
             .indeterminate(mixed)
             .on_click(move |_, _, cx| entity.update(cx, |sync, cx| sync.toggle_group(kind, cx)))
+            .touch_mark()
             .into_any_element()
     };
     let differ = group.rows.len();
@@ -544,6 +542,7 @@ fn sync_row(
                 .accessibility_label(format!("Copy {label}"))
                 .checked(checked)
                 .on_click(move |_, _, cx| entity.update(cx, |sync, cx| sync.toggle(&key, cx)))
+                .touch_mark()
                 .into_any_element()
         }
     };
@@ -668,7 +667,8 @@ fn revert_section(
                     .checked(revert.anyway.contains(&row.key))
                     .on_click(move |_, _, cx| {
                         entity.update(cx, |sync, cx| sync.toggle_anyway(&key, cx));
-                    });
+                    })
+                    .touch_mark();
                 (checkbox.into_any_element(), None)
             }
         };

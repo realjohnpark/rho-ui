@@ -14,10 +14,11 @@ pub(super) mod trust;
 
 use std::path::Path;
 
+use crate::design::Button;
 use crate::settings_view::Section;
 use gpui_kit::component::alert::AlertVariant;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     setting::{RenderOptions, SettingItem},
     Disableable as _, Sizable as _,

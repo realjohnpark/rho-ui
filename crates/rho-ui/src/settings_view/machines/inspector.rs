@@ -13,8 +13,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonCustomVariant, ButtonVariants as _},
-    clipboard::Clipboard,
+    button::{ButtonCustomVariant, ButtonVariants as _},
     h_flex,
     input::{Input, InputGroup, InputGroupAddon, InputGroupButton, InputState},
     popover::{Popover, PopoverState},
@@ -35,7 +34,7 @@ use super::{
 };
 use crate::{
     confirm::{Confirmation, Stakes},
-    design::{problem_line, space, TOOL},
+    design::{problem_line, space, Button, Clipboard, Touch as _, TOOL},
     machine_icon::{MachineIcon, GROUPS},
     machines::{self, DaemonAction, KnownDaemons, MachineId, MachineStatus, Machines, Unreached},
     rho_install::{render_install, Offer},
@@ -474,7 +473,8 @@ fn host_row(
         .child(
             Input::new(host)
                 .id(SharedString::from(format!("{}-{id}", Field::Host.id())))
-                .aria_label(list::control_name(Field::Host.title(), id, cx)),
+                .aria_label(list::control_name(Field::Host.title(), id, cx))
+                .touch_row(),
         )
         .children(
             problem
@@ -538,11 +538,14 @@ fn field_row(
                         .child(icon.render(cx)),
                 )
                 .input(input)
+                .touch_row()
                 .into_any_element()
         }
-        Field::Host | Field::Rho | Field::Address | Field::CloneFolder => {
-            input.w(rems(CONTROL_REMS)).max_w_full().into_any_element()
-        }
+        Field::Host | Field::Rho | Field::Address | Field::CloneFolder => input
+            .w(rems(CONTROL_REMS))
+            .max_w_full()
+            .touch_row()
+            .into_any_element(),
     };
     Row::new(field.title(), control).into_any_element()
 }

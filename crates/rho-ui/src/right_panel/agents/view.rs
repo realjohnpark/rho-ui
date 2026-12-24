@@ -7,6 +7,7 @@ mod lead;
 use self::keys::RowId;
 use super::parts::{ask_row, header_type, part, part_header, part_rows, question_text, row};
 use super::{Agent, Part, Stage};
+use crate::design::{Button, Touch as _};
 use crate::right_panel::{message, Surface};
 use rho_ui_core::{Kind, PullRequestId};
 use std::collections::HashSet;
@@ -26,8 +27,8 @@ use crate::{
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::{AccordionTrigger, ScrollBounce, TestSupportExt as _};
 use gpui_kit::component::{
-    button::Button, scroll::ScrollableElement as _, v_flex, ActiveTheme as _, GlobalState, Icon,
-    IconName, InteractiveElementExt as _, Sizable as _, Size, StyledExt as _,
+    scroll::ScrollableElement as _, v_flex, ActiveTheme as _, GlobalState, Icon, IconName,
+    InteractiveElementExt as _, Sizable as _, Size, StyledExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -259,7 +260,8 @@ impl AgentsSurface {
         let state = self.agent_state(agent, &row_id, cx);
         let id = agent.id.clone();
         let row = row(&row_id, ends, agent.title.clone(), marks, state, cx)
-            .on_click(cx.listener(move |this, _, _, cx| this.open_session(&id, cx)));
+            .on_click(cx.listener(move |this, _, _, cx| this.open_session(&id, cx)))
+            .touch_row();
         Item::row(RowId::Session(agent.id.clone()), agent.title.clone(), row)
     }
 }
@@ -356,7 +358,8 @@ impl AgentsSurface {
         let id = lead.id.clone();
         let title = SharedString::from(lead.display_title());
         let row = row(&row_id, glyph, title.clone(), Vec::new(), state, cx)
-            .on_click(cx.listener(move |this, _, _, cx| this.open_session(&id, cx)));
+            .on_click(cx.listener(move |this, _, _, cx| this.open_session(&id, cx)))
+            .touch_row();
         Item::row(RowId::Session(lead.id.clone()), title, row)
     }
 
@@ -371,7 +374,8 @@ impl AgentsSurface {
         let row = ask_row(&row_id, question.clone(), who, cx)
             // Among the board's cards, it looks like one.
             .when(self.board, |row| row.py_2().bg(cx.theme().background))
-            .on_click(cx.listener(move |this, _, _, cx| this.open_session(&id, cx)));
+            .on_click(cx.listener(move |this, _, _, cx| this.open_session(&id, cx)))
+            .touch_row();
         Item::row(
             RowId::Ask(asker.id.clone(), asker.asks[line.ask].id()),
             question,
@@ -460,7 +464,8 @@ impl AgentsSurface {
         let id = session.id.clone();
         let title = SharedString::from(session.display_title());
         let row = row(&row_id, lead, title.clone(), marks, Some(state), cx)
-            .on_click(cx.listener(move |this, _, _, cx| this.open_session(&id, cx)));
+            .on_click(cx.listener(move |this, _, _, cx| this.open_session(&id, cx)))
+            .touch_row();
         Item::row(RowId::Session(session.id.clone()), title, row)
     }
 }

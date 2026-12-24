@@ -8,8 +8,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex, v_flex, ActiveTheme as _, Icon, IconName, Sizable as _,
+    button::ButtonVariants as _, h_flex, v_flex, ActiveTheme as _, Icon, IconName, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -20,7 +19,7 @@ use super::{
     elsewhere, new_session_button, settings_button, status_icon, SidebarEvent, SidebarView,
 };
 use crate::{
-    design::{CHROME, PANE_INSET},
+    design::{Button, CHROME, PANE_INSET},
     machines::{unreachable_note, Connection, MachineStatus, Presence},
     motion::{Heading, Openness, Pace, Toward},
     rho_install::{Change, Offer},

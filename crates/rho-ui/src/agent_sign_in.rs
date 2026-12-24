@@ -12,8 +12,7 @@ use std::cell::Cell;
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    button::ButtonVariants as _,
     dialog::DialogEntrance,
     h_flex,
     input::{Input, InputEvent, InputState},
@@ -28,7 +27,7 @@ use gpui_kit::{
 use rho_ui_core::{Runtime, RuntimeSignInState};
 
 use crate::auths::{login_page, opens_in_browser, Auths, AuthsEvent, CodeTry, Ended, LoginOf};
-use crate::design::{problem_line, space};
+use crate::design::{problem_line, space, Button, Clipboard, Touch as _};
 use crate::keys;
 use crate::machines::MachineId;
 use crate::sign_in::daemon_elsewhere;
@@ -367,7 +366,7 @@ impl AgentSignIn {
                 "Paste the code it gives you.",
                 v_flex()
                     .gap(space::SIBLING)
-                    .child(Input::new(&self.code).id("agent-sign-in-code"))
+                    .child(Input::new(&self.code).id("agent-sign-in-code").touch_row())
                     .children(again)
                     .child(h_flex().justify_end().child(send)),
                 cx,

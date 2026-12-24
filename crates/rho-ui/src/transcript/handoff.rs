@@ -18,12 +18,8 @@ use std::{fmt, rc::Rc};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    separator::Separator,
-    spinner::Spinner,
-    text::TextViewState,
-    v_flex, ActiveTheme as _, Icon, Sizable as _, StyledExt as _,
+    button::ButtonVariants as _, h_flex, separator::Separator, spinner::Spinner,
+    text::TextViewState, v_flex, ActiveTheme as _, Icon, Sizable as _, StyledExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -36,7 +32,7 @@ use rho_ui_core::{
 };
 
 use super::{code_actions, message_style, rule_line, small_text, Action, ActionHandler, Ix};
-use crate::design::space;
+use crate::design::{space, Button};
 use crate::previews::Previews;
 use crate::work::Disclosure;
 use crate::{link_menu, logos, path_links::PathLinks, usage};

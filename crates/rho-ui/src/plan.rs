@@ -6,10 +6,8 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    scroll::ScrollableElement as _,
-    v_flex, ActiveTheme as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, scroll::ScrollableElement as _, v_flex, ActiveTheme as _,
+    Icon, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -18,6 +16,7 @@ use gpui_kit::{
 };
 use rho_ui_core::{PlanItem, PlanStatus};
 
+use crate::design::Button;
 use crate::fold::Folding;
 use crate::work::Disclosure;
 

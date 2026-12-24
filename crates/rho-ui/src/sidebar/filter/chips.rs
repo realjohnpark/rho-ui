@@ -7,10 +7,7 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    scroll::ScrollableElement as _,
-    tag::Tag,
+    button::ButtonVariants as _, h_flex, scroll::ScrollableElement as _, tag::Tag,
     ActiveTheme as _, Icon, IconName, Sizable as _,
 };
 use gpui_kit::{
@@ -19,7 +16,7 @@ use gpui_kit::{
 };
 
 use super::{on_click, Filter, MachineChoice, Part, ProjectChoice, SidebarView};
-use crate::design::{pill, Pill as _, PANE_INSET};
+use crate::design::{pill, Button, Pill as _, Touch as _, PANE_INSET};
 use crate::machines::MachineTag;
 use crate::sidebar::badge;
 
@@ -74,6 +71,7 @@ pub(in crate::sidebar) fn chips(
             .label("Clear")
             .accessibility_label("Clear the filter")
             .on_click(on_click(&view, Filter::clear))
+            .touch_area()
             .into_any_element(),
     );
     // Kit's scroll area names the element it scrolls after its own call

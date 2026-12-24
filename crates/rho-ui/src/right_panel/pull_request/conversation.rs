@@ -6,7 +6,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     avatar::Avatar,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{InputEvent, TextareaState},
     tooltip::Tooltip,
@@ -25,7 +25,7 @@ use rho_ui_core::{
 };
 
 use super::{header::web_url, quiet, row, PullRequestSurface};
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, TOOL};
 use crate::keys::mac_keys;
 use crate::typed::{textarea, OnRestart};
 use rho_ui_core::ForgePullRequestAction;

@@ -19,12 +19,11 @@ use std::path::{Path, PathBuf};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{Enter, Input, InputEvent, InputState},
     popover::Popover,
     select::{Select, SelectEvent, SelectState},
-    switch::Switch,
     tag::Tag,
     v_flex, ActiveTheme as _, Disableable as _, Icon, IndexPath, Sizable as _,
 };
@@ -41,7 +40,7 @@ use super::list;
 use super::rows::{section, Row};
 use super::{SettingsView, HIDE_ROOM};
 use crate::confirm::{Confirmation, Stakes};
-use crate::design::space;
+use crate::design::{space, Button, Switch, Touch as _};
 use crate::machines::{MachineId, Presence};
 use crate::settings::Settings;
 use crate::updates::UpdateRho;
@@ -448,6 +447,7 @@ impl SettingsView {
                 .accessibility_label(list::control_name("Most permissive mode", keeper, cx))
                 .placeholder("Set by a newer Rho")
                 .disabled(grant.up_to.is_none())
+                .touch_row()
                 .into_any_element()
         });
         let folders = self.folder_chips(keeper, grant, view, cx);
@@ -603,7 +603,8 @@ fn folder_field(
         .id(SharedString::from(format!("grant-folder-path-{keeper}")))
         .aria_label(list::control_name("Folder", keeper, cx))
         .w(gpui_kit::rems(16.))
-        .max_w_full();
+        .max_w_full()
+        .touch_row();
     // Enter adds the folder and goes no further: the dialog would take it for
     // a Confirm, which closes the popover the field is in.
     let field = div()

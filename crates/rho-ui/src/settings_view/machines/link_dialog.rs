@@ -19,7 +19,7 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
     alert::Alert,
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::DialogEntrance,
     h_flex,
     select::{SearchableVec, Select, SelectEvent, SelectState},
@@ -37,6 +37,7 @@ use super::link_inspector::grant_words;
 use super::links::{machine_ids, Mesh};
 use super::{list, Inspected, SettingsView};
 use crate::confirm::opened_on;
+use crate::design::{Button, Touch as _};
 use crate::machines::{link_problem, listen_notes, JoinToast, MachineId};
 use crate::updates::UpdateRho;
 
@@ -344,6 +345,7 @@ impl Render for LinkDialog {
                     .accessibility_label(label)
                     .placeholder("Pick a machine")
                     .flex_1()
+                    .touch_row()
             };
             h_flex()
                 .w_full()

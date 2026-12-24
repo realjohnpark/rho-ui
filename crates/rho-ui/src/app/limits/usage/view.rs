@@ -1,7 +1,6 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     menu::{DropdownMenu as _, PopupMenuItem},
     scroll::ScrollableElement as _,
@@ -12,11 +11,12 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, rems, AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 use rho_ui_core::usage::{Metric, Range, Report, Selection};
 
 use super::{chart, MachineId, RhoApp, Usage};
+use crate::design::{Button, Reach, Touch as _, TouchMenu as _};
 use crate::words::counted;
 
 const RANGES: [(Range, &str); 4] = [
@@ -27,14 +27,14 @@ const RANGES: [(Range, &str); 4] = [
 ];
 
 impl Usage {
-    pub(in crate::app::limits) fn tabs(&self, cx: &Context<'_, RhoApp>) -> Div {
+    pub(in crate::app::limits) fn tabs(&self, window: &Window, cx: &Context<'_, RhoApp>) -> Div {
         v_flex().items_center().px_4().flex_shrink_0().child(
             div().w_full().max_w(rems(54.)).child(
                 TabBar::new("monitor")
                     .underline()
                     .selected_index(usize::from(self.batch.is_some()))
-                    .child(Tab::new().label("Limits"))
-                    .child(Tab::new().label("Usage"))
+                    .child(Tab::new().label("Limits").touch_in(Reach::Area, window))
+                    .child(Tab::new().label("Usage").touch_in(Reach::Area, window))
                     .on_click(cx.listener(|app, i: &usize, _, cx| {
                         app.change_usage(cx, |usage| match *i {
                             0 => usage.batch = None,
@@ -60,12 +60,12 @@ impl Usage {
         )
     }
 
-    fn mode(&self, cx: &Context<'_, RhoApp>) -> TabBar {
+    fn mode(&self, window: &Window, cx: &Context<'_, RhoApp>) -> TabBar {
         TabBar::new("usage-metric")
             .segmented()
             .selected_index(usize::from(self.metric == Metric::Tokens))
-            .child(Tab::new().label("Cost"))
-            .child(Tab::new().label("Tokens"))
+            .child(Tab::new().label("Cost").touch_in(Reach::Area, window))
+            .child(Tab::new().label("Tokens").touch_in(Reach::Area, window))
             .on_click(cx.listener(|app, i: &usize, _, cx| {
                 app.change_usage(cx, |usage| {
                     usage.metric = if *i == 0 {
@@ -81,6 +81,7 @@ impl Usage {
         &self,
         machines: &[(MachineId, SharedString)],
         report: &Report,
+        window: &Window,
         cx: &Context<'_, RhoApp>,
     ) -> Div {
         let machine = picker(
@@ -115,7 +116,9 @@ impl Usage {
                     .position(|(r, _)| *r == self.range)
                     .expect("all ranges"),
             )
-            .children(RANGES.map(|(_, label)| Tab::new().label(label)))
+            .children(
+                RANGES.map(|(_, label)| Tab::new().label(label).touch_in(Reach::Area, window)),
+            )
             .on_click(cx.listener(|app, i: &usize, _, cx| {
                 app.change_usage(cx, |usage| usage.open(RANGES[*i].0));
             }));
@@ -147,6 +150,7 @@ impl Usage {
         app: &RhoApp,
         machines: &[(MachineId, SharedString)],
         width: f32,
+        window: &Window,
         cx: &Context<'_, RhoApp>,
     ) -> Option<AnyElement> {
         let batch = self.batch.as_ref()?;
@@ -172,7 +176,7 @@ impl Usage {
             .py_4()
             .when(width < 35., gpui_kit::Styled::py_2)
             .gap(gap)
-            .child(self.controls(&machines, report, cx));
+            .child(self.controls(&machines, report, window, cx));
         let has_notices = !overview.notices.is_empty();
         if has_notices {
             let partial = overview.missing && overview.received > 0;
@@ -199,7 +203,7 @@ impl Usage {
         }
         if overview.received > 0 {
             let dates = self.dates(report);
-            let mode = self.mode(cx);
+            let mode = self.mode(window, cx);
             body = body.child(
                 h_flex()
                     .justify_between()
@@ -270,7 +274,7 @@ fn picker<T: Clone + Eq + 'static>(
         .accessibility_label(format!("{all}: {label}"))
         .child(div().min_w_0().truncate().child(label))
         .child(Icon::new(IconName::ChevronDown).small())
-        .dropdown_menu(move |menu, _, _| {
+        .dropdown_menu(move |menu, window, _| {
             std::iter::once((None, all.into()))
                 .chain(
                     items
@@ -279,13 +283,16 @@ fn picker<T: Clone + Eq + 'static>(
                 )
                 .fold(menu.scrollable(true), |menu, (key, name)| {
                     let app = app.clone();
-                    menu.item(PopupMenuItem::new(name).checked(key == chosen).on_click(
-                        move |_, _, cx| {
-                            let _ = app.update(cx, |app, cx| {
-                                app.change_usage(cx, |usage| set(usage, key.clone()));
-                            });
-                        },
-                    ))
+                    menu.row(
+                        PopupMenuItem::new(name).checked(key == chosen).on_click(
+                            move |_, _, cx| {
+                                let _ = app.update(cx, |app, cx| {
+                                    app.change_usage(cx, |usage| set(usage, key.clone()));
+                                });
+                            },
+                        ),
+                        window,
+                    )
                 })
         })
 }

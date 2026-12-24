@@ -25,7 +25,9 @@ use gpui_kit::{
 };
 use rho_ui_core::{Daemon, ExcerptRole, Kind, Location, SearchHit, SearchPage};
 
+use crate::confirm::{open_dialog, to_the_edges, Corner};
 use crate::{
+    design::{Reach, Touch as _, COMMAND_PADDING},
     machines::{MachineId, MachineTag, Machines, Place, SessionKey},
     session_list::UNTITLED,
     time, words,
@@ -159,17 +161,18 @@ pub(crate) fn open(
     });
     let first = std::cell::Cell::new(true);
     let palette = view.clone();
-    crate::confirm::open_dialog(window, cx, move |dialog, window, cx| {
+    open_dialog(window, cx, move |dialog, window, cx| {
         if first.replace(false) {
             let state = view.read(cx).state.clone();
             state.update(cx, |state, cx| state.focus(window, cx));
         }
         let view = view.clone();
-        dialog
+        let dialog = dialog
             .entrance(DialogEntrance::Fade)
-            .w(window.rem_size() * WIDTH_REMS)
-            .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .w(window.rem_size() * WIDTH_REMS);
+        to_the_edges(dialog, Corner::Close, window, move |content, _, _| {
+            content.child(view.clone())
+        })
     });
     Some(palette)
 }
@@ -396,7 +399,7 @@ impl SessionSearch {
             Some(ExcerptRole::ToolError) => Lucide::CircleAlert,
         };
         let label = title.clone();
-        CommandItem::new().label(label).child(move |_, cx| {
+        CommandItem::new().label(label).child(move |window, cx| {
             let theme = cx.theme();
             let mark = HighlightStyle {
                 color: Some(theme.foreground),
@@ -441,6 +444,7 @@ impl SessionSearch {
                                 .children(more.clone().map(|more| div().flex_none().child(more))),
                         ),
                 )
+                .touch_in(Reach::Within(COMMAND_PADDING), window)
         })
     }
 }

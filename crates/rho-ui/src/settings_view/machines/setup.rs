@@ -7,14 +7,13 @@ use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::dialog::DialogEntrance;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::InputState,
     link::Link,
     scroll::ScrollableElement as _,
     spinner::Spinner,
     stepper::{Stepper, StepperItem},
-    switch::Switch,
     v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _, Size, WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
@@ -31,7 +30,7 @@ use super::rows::section;
 use super::sync::{diff_section, left_words, secret_names, Target};
 use super::{inspector, list, Inspected, SettingsView};
 use crate::auths::Auths;
-use crate::design::space;
+use crate::design::{space, Button, Switch};
 use crate::machines::{
     self, sign_ins, Copied, DaemonAction, KnownDaemons, Links, MachineId, Machines, Peer, Phase,
     Presence, Setup, Setups, SignIn, Step,

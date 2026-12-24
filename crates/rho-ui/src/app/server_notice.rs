@@ -6,7 +6,6 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button,
     empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle},
     Icon,
 };
@@ -17,6 +16,7 @@ use gpui_kit::{
 };
 use rho_ui_core::server;
 
+use crate::design::Button;
 use crate::machines::{self, DaemonAction, Down, MachineId, MachineStatus, Machines};
 
 /// What the notice says.

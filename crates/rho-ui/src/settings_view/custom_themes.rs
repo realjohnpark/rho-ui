@@ -6,7 +6,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     group_box::{GroupBox, GroupBoxVariants as _},
     h_flex,
     list::ListItem,
@@ -21,7 +21,7 @@ use gpui_kit::{
 
 use super::appearance::{swatches, SWATCHES_PX};
 use crate::{
-    design::space,
+    design::{space, Button},
     settings::Settings,
     themes::{self, custom::Problem, CustomFile, Offered, ServerThemes, Themes},
 };

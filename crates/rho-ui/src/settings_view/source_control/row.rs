@@ -4,7 +4,7 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     menu::{DropdownMenu as _, PopupMenu, PopupMenuItem},
     setting::RenderOptions,
     Sizable as _,
@@ -14,6 +14,7 @@ use gpui_kit::{Anchor, AnyElement, App, IntoElement as _, SharedString, Window};
 use rho_ui_core::{takes_adapter, ForgeDraft, ForgeSource, ListedForge, TableEntry};
 
 use super::edit::{self, Where};
+use crate::design::{Button, TouchMenu as _};
 use crate::failure;
 use crate::settings_view::configured::form::confirm_removal;
 
@@ -75,14 +76,14 @@ impl Offer {
                 .icon(Lucide::Ellipsis)
                 .accessibility_label(format!("{host} actions"))
                 .tooltip("More actions")
-                .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
-                    offer.items(menu, &host, &target)
+                .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
+                    offer.items(menu, &host, &target, window)
                 })
                 .into_any_element(),
         })
     }
 
-    fn items(&self, menu: PopupMenu, host: &str, target: &Where) -> PopupMenu {
+    fn items(&self, menu: PopupMenu, host: &str, target: &Where, window: &Window) -> PopupMenu {
         let opens = |label: &'static str, draft: ForgeDraft| {
             let target = target.clone();
             PopupMenuItem::new(label).on_click(move |_, window, cx| {
@@ -92,7 +93,7 @@ impl Offer {
         let (entry, draft) = match self {
             Self::Change { entry, draft } => (entry.clone(), draft),
             Self::OwnGh => {
-                return menu.item(opens("Use another gh…", ForgeDraft::for_host(host)));
+                return menu.row(opens("Use another gh…", ForgeDraft::for_host(host)), window);
             }
             Self::Add | Self::Nothing => return menu,
         };
@@ -100,10 +101,12 @@ impl Offer {
             .as_ref()
             .map(|draft| opens("Edit…", (**draft).clone()));
         let target = target.clone();
-        menu.when_some(edit, PopupMenu::item).item(
-            PopupMenuItem::new("Remove…")
-                .on_click(move |_, window, cx| ask_to_remove(&target, &entry, window, cx)),
-        )
+        menu.when_some(edit, |menu, edit| menu.row(edit, window))
+            .row(
+                PopupMenuItem::new("Remove…")
+                    .on_click(move |_, window, cx| ask_to_remove(&target, &entry, window, cx)),
+                window,
+            )
     }
 }
 

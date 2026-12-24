@@ -51,7 +51,7 @@ use std::{
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     label::Label,
     list::{ListDelegate, ListEvent, ListItem, ListState},
@@ -89,7 +89,7 @@ use crate::{
     workspaces::{self, Workspace, Workspaces},
 };
 
-use crate::design::{space, TOOL};
+use crate::design::{space, Button, Touch as _, TouchMenu as _, Touched, TOOL};
 use lead::{Landing, LeadPicks};
 
 gpui_kit::actions!(
@@ -896,13 +896,14 @@ fn machine_menu(
     choices: &[MachineChoice],
     current: &MachineId,
     view: &WeakEntity<ProjectPicker>,
+    window: &Window,
 ) -> PopupMenu {
     // An item's machine icon takes the check's place on the left.
     let menu = menu.check_side(Side::Right);
     choices.iter().fold(menu, |menu, choice| {
         let (view, machine) = (view.clone(), choice.id.clone());
         let item = machine_item(choice);
-        menu.item(
+        menu.row(
             item.checked(choice.id == *current)
                 .disabled(!choice.presence.takes_drafts() && choice.id != *current)
                 .on_click(move |_, _, cx| {
@@ -910,6 +911,7 @@ fn machine_menu(
                         picker.choose_machine(machine.clone(), cx);
                     });
                 }),
+            window,
         )
     })
 }
@@ -1070,15 +1072,22 @@ fn is_removable(projects: &Entity<Projects>, root: &Place, cx: &App) -> bool {
 
 /// The right-click menu of a project row: Remove, which takes `root` off
 /// the user's projects, where it can be ([`is_removable`]).
-fn with_remove(menu: PopupMenu, projects: &Entity<Projects>, root: &Place, cx: &App) -> PopupMenu {
+fn with_remove(
+    menu: PopupMenu,
+    projects: &Entity<Projects>,
+    root: &Place,
+    window: &Window,
+    cx: &App,
+) -> PopupMenu {
     if !is_removable(projects, root, cx) {
         return menu;
     }
     let (projects, root) = (projects.clone(), root.clone());
-    menu.item(
+    menu.row(
         PopupMenuItem::new("Remove from list")
             .icon(Icon::new(IconName::Close))
             .on_click(move |_, _, cx| remove(&projects, &root, cx)),
+        window,
     )
 }
 
@@ -1542,6 +1551,7 @@ impl ProjectList {
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(
                     Button::new("project-remove")
+                        .keep_size()
                         .ghost()
                         .with_size(size)
                         .icon(IconName::Close)
@@ -1629,15 +1639,15 @@ impl ProjectList {
                     )
                     // Its machine may be gone from the settings, so it can be
                     // removed from here.
-                    .held_menu(&self.menu, move |menu, _, cx| {
-                        with_remove(menu, &projects, &root, cx)
+                    .held_menu(&self.menu, move |menu, window, cx| {
+                        with_remove(menu, &projects, &root, window, cx)
                     }),
             )
     }
 }
 
 impl ListDelegate for ProjectList {
-    type Item = ListItem;
+    type Item = Touched<ListItem>;
 
     /// Matches the project name or its path. A query that is a path is
     /// looked up on the draft's machine in the background (see
@@ -1744,7 +1754,7 @@ impl ListDelegate for ProjectList {
         ix: IndexPath,
         _: &mut Window,
         cx: &mut Context<'_, ListState<Self>>,
-    ) -> Option<ListItem> {
+    ) -> Option<Self::Item> {
         let radius = cx.theme().radius;
         let item = match self.rows.get(ix.row)? {
             Row::Add(folder) => ListItem::new("project-typed")
@@ -1792,7 +1802,7 @@ impl ListDelegate for ProjectList {
                         .child(why.clone()),
                 ),
         };
-        Some(item.rounded(radius))
+        Some(item.rounded(radius).touch_row())
     }
 
     fn render_empty(

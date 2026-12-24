@@ -66,14 +66,13 @@ use gpui_kit::base::{text::CodeBlock, TestSupportExt as _};
 use gpui_kit::component::{
     attachment::Attachment,
     bubble::{Bubble, BubbleVariant},
-    button::{Button, ButtonCustomVariant, ButtonVariants as _},
-    clipboard::Clipboard,
+    button::{ButtonCustomVariant, ButtonVariants as _},
     h_flex,
     message::{Message, MessageAlignment, MessageContent},
     message_scroller::MessageScrollerState,
     separator::Separator,
     text::{MarkdownExtensions, TextViewMotion, TextViewState, TextViewStyle},
-    v_flex, ActiveTheme as _, Icon, Sizable as _,
+    v_flex, ActiveTheme as _, Icon, Sizable as _, Size,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -87,7 +86,7 @@ use rho_ui_core::{
     TurnClock, TurnInstant, TurnState, UserMessage,
 };
 
-use crate::design::{CONTENT_WIDTH, PROSE_WIDTH};
+use crate::design::{Button, Clipboard, Touch as _, CONTENT_WIDTH, PROSE_WIDTH};
 use crate::previews;
 use crate::session_settings::Availability;
 use crate::{
@@ -302,7 +301,8 @@ pub(crate) fn code_actions(
                 })
                 .detach();
             })
-        });
+        })
+        .touch_over(Size::XSmall);
     h_flex()
         .gap_1()
         .children(block.lang().filter(|lang| !lang.is_empty()).map(|lang| {
@@ -318,6 +318,7 @@ pub(crate) fn code_actions(
 /// Copies reply `ix` whole, beside its time, in `reach`'s row.
 fn copy_reply(ix: Ix, reach: &Reach, text: ReplyText) -> OnReach {
     let copy = Clipboard::new("copy-reply")
+        .keep_size()
         .tooltip("Copy reply")
         .accessibility_label("Copy reply")
         .value_fn(move |_, cx| text(ix.now, cx));

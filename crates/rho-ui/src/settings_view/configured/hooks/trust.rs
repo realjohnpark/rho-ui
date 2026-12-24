@@ -6,7 +6,6 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
     setting::{SettingField, SettingItem},
-    switch::Switch,
     Disableable as _, Sizable as _,
 };
 use gpui_kit::{App, Entity, SharedString};
@@ -15,6 +14,7 @@ use rho_ui_core::HookTrust;
 use crate::{
     configured::Configured,
     confirm::{Confirmation, Stakes},
+    design::Switch,
     machines::MachineId,
 };
 

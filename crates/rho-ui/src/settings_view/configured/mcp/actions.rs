@@ -4,7 +4,6 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::Button,
     h_flex,
     setting::{SettingField, SettingItem},
     Sizable as _, Size,
@@ -13,7 +12,7 @@ use gpui_kit::{Div, ParentElement as _, Styled as _};
 
 use super::edit::{self, Opened, Where};
 use super::paste;
-use crate::design::space;
+use crate::design::{space, Button};
 use rho_ui_core::McpServerDraft;
 
 /// The two buttons, at `size`.

@@ -3,9 +3,8 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     checkbox::Checkbox,
-    clipboard::Clipboard,
     h_flex,
     input::Input,
     stepper::{Stepper, StepperItem},
@@ -19,7 +18,11 @@ use rho_ui_core::{server::wire::SshProblem, BridgeAddress, BridgePaste};
 
 use super::super::{bridge::note_trust, rows::section};
 use super::{read_paste, Action, AddFields, Adding, Extra, Note, Problem, SettingsView};
-use crate::{machines, segmented, settings::Settings};
+use crate::{
+    design::{Button, Clipboard, Touch as _},
+    machines, segmented,
+    settings::Settings,
+};
 
 /// The machine a pairing string names, once read: its name, then its
 /// bridge's address.
@@ -89,6 +92,7 @@ fn also_add(
         .on_click(move |_, _, cx| {
             let _ = view.update(cx, SettingsView::toggle_also_add);
         })
+        .touch_line()
         .into_any_element()
 }
 
@@ -213,7 +217,8 @@ impl AddFields {
                 Input::new(&fields.host)
                     .id("new-machine-host")
                     .aria_label("Host")
-                    .disabled(busy),
+                    .disabled(busy)
+                    .touch_row(),
             );
             if crate::keys::in_page(cx) {
                 body = body.child(
@@ -260,7 +265,8 @@ impl AddFields {
                 Input::new(&fields.paste)
                     .id("new-machine-paste")
                     .mask_toggle()
-                    .disabled(busy),
+                    .disabled(busy)
+                    .touch_row(),
             );
             match read_paste(&fields.paste, cx) {
                 Some(Ok(BridgePaste::Token(_))) | None
@@ -269,7 +275,8 @@ impl AddFields {
                     body = body.child(
                         Input::new(&fields.address)
                             .id("new-machine-address")
-                            .disabled(busy),
+                            .disabled(busy)
+                            .touch_row(),
                     );
                 }
                 Some(Ok(paste)) => {

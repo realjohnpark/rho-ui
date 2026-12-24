@@ -16,6 +16,7 @@ use gpui_kit::{
 use rho_ui_core::{Daemon, DaemonId, Grant, LinkState};
 
 use super::LinkDialog;
+use crate::design::Touch as _;
 use crate::machines::{KnownDaemons, MachineId, Peer, Setups, Via};
 use crate::settings_view::machines::link_inspector::grant_words;
 use crate::settings_view::machines::{list, SettingsView};
@@ -190,7 +191,8 @@ impl Join {
                                 this.unticked.machines.insert(id.clone());
                             }
                             cx.notify();
-                        }));
+                        }))
+                        .touch_line();
                 h_flex()
                     .justify_between()
                     .gap_3()
@@ -220,7 +222,8 @@ impl Join {
                     .on_click(cx.listener(|this, ticked: &bool, _, cx| {
                         this.unticked.all = !*ticked;
                         cx.notify();
-                    })),
+                    }))
+                    .touch_line(),
             )
             .child(v_flex().pl_6().gap_3().children(rows))
             .into_any_element()

@@ -17,13 +17,8 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    list::ListItem,
-    scroll::ScrollableElement as _,
-    spinner::Spinner,
-    tag::Tag,
-    v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, list::ListItem, scroll::ScrollableElement as _,
+    spinner::Spinner, tag::Tag, v_flex, ActiveTheme as _, Disableable as _, Icon, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -38,7 +33,7 @@ use rho_ui_core::{
 };
 
 use super::{message, message_with_action};
-use crate::design::{space, Pill as _, TOOL};
+use crate::design::{space, Button, Pill as _, Touch as _, TOOL};
 use crate::previews;
 use crate::session_view::{HistoryShown, Moves, SessionView};
 use crate::time::{now_unix, relative_age};
@@ -401,7 +396,7 @@ impl HistorySurface {
                 row.id().as_str()
             )))
             .w_full()
-            .child(item)
+            .child(item.touch_row())
             .children(actions)
             .into_any_element()
     }

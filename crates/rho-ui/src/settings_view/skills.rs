@@ -18,7 +18,6 @@ use std::path::{Path, PathBuf};
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::Button,
     setting::{SettingField, SettingItem},
     Sizable as _,
 };
@@ -33,6 +32,7 @@ use super::{
 };
 use crate::{
     configured::{Answer, Configured, OwnSkill, SkillKey},
+    design::Button,
     words::counted,
     workspaces::tilde,
 };

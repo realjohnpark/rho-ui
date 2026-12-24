@@ -6,7 +6,7 @@ use std::path::Path;
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     checkbox::Checkbox,
     h_flex,
     setting::{RenderOptions, SettingItem},
@@ -24,7 +24,7 @@ use rho_ui_core::{
 
 use super::{describe, words};
 use crate::{
-    design::space,
+    design::{space, Button, Touch as _},
     machines::{MachineId, SessionKey},
     settings_view::{status_mark, Mark, SettingsView},
     sidebar::SidebarView,
@@ -226,6 +226,7 @@ impl FolderRow {
                 .on_click(move |_, _, cx| {
                     let _ = view.update(cx, |this, cx| this.toggle(&name, cx));
                 })
+                .touch_mark()
         });
         let delete = self.controls.map(|controls| {
             let (view, name) = (view.clone(), self.name.clone());

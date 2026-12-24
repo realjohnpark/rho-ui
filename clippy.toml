@@ -17,6 +17,10 @@ disallowed-methods = [
     # rho-ui's lengths are rems, to follow Settings > UI scale (see its
     # `design.rs`). `Pixels::from` would get past this too: don't.
     { path = "gpui::px", reason = "use a rem length (a scale helper, `rems`, or `crate::design`); pixels only for physical geometry, with an `expect` saying why" },
+    { path = "gpui_component::menu::PopupMenu::item", reason = "use crate::design::TouchMenu::row, which a finger hits on a phone's page" },
+    { path = "gpui_component::switch::Switch::new", reason = "use crate::design::Switch, which a finger hits on a phone's page" },
+    { path = "gpui_component::button::Button::new", reason = "use crate::design::Button, which a finger hits on a phone's page" },
+    { path = "gpui_component::clipboard::Clipboard::new", reason = "use crate::design::Clipboard, which a finger hits on a phone's page" },
     { path = "gpui_component::WindowExt::open_dialog", reason = "use crate::confirm::open_dialog: Kit closes a dialog opened this way on Enter in one of its fields" },
     { path = "gpui_component::WindowExt::open_alert_dialog", reason = "ask through crate::confirm::Confirmation: Kit closes a dialog opened this way on Enter" },
     { path = "gpui_component::input::Textarea::new", reason = "use crate::typed::textarea, which asks what rho-ui's restart does to the text" },

@@ -3,10 +3,8 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    input::TextareaState,
-    v_flex, ActiveTheme as _, Disableable as _,
+    button::ButtonVariants as _, h_flex, input::TextareaState, v_flex, ActiveTheme as _,
+    Disableable as _,
 };
 use gpui_kit::{
     div, rems, App, AppContext as _, Autocapitalize, Context, Entity, FontWeight,
@@ -15,6 +13,7 @@ use gpui_kit::{
 };
 
 use super::{Role, Snapshot, MAX_PROMPT};
+use crate::design::Button;
 use crate::typed::{textarea, OnRestart};
 
 #[cfg(test)]

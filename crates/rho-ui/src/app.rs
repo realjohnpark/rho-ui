@@ -37,7 +37,7 @@ use std::{collections::HashMap, path::PathBuf, rc::Rc, time::Duration};
 use web_time::Instant;
 
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     empty::{Empty, EmptyContent},
     h_flex,
     input::Search,
@@ -88,6 +88,7 @@ use relist::relist_after;
 #[cfg(test)]
 pub(crate) use relist::RELIST;
 
+use crate::design::Button;
 use crate::machines::RemoteMachine;
 use crate::{
     app_update::AppUpdate,

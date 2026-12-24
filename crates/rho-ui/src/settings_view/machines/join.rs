@@ -3,7 +3,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::Button, h_flex, progress::Progress, v_flex, ActiveTheme as _, Icon, Sizable as _, Size,
+    h_flex, progress::Progress, v_flex, ActiveTheme as _, Icon, Sizable as _, Size,
 };
 use gpui_kit::{
     div, AnyElement, App, Context, Hsla, InteractiveElement as _, IntoElement as _,
@@ -13,6 +13,7 @@ use rho_ui_core::{Grant, JoinRow, JoinStep, LinkState, MachineLink, NotAdded};
 
 use super::rows::section;
 use super::{list, SettingsView};
+use crate::design::Button;
 use crate::machine_icon::MachineIcon;
 use crate::machines::{JoinIssue, MachineId, Presence, ViaJoin};
 use crate::settings::Settings;

@@ -7,7 +7,7 @@
 
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{Input, InputState},
     tab::{Tab, TabBar},
@@ -20,7 +20,7 @@ use gpui_kit::{
 use rho_ui_core::{DraftSource, DraftValue, McpSave};
 
 use super::{Phase, ServerForm};
-use crate::design::space;
+use crate::design::{space, Button, Reach, Touch as _};
 use crate::view_focus::guard_secret;
 
 /// Where a row's value comes from.
@@ -183,6 +183,7 @@ impl Rows {
         &self,
         noun: &'static str,
         phase: &Phase,
+        window: &Window,
         cx: &mut Context<'_, ServerForm>,
     ) -> AnyElement {
         let saving = matches!(phase, Phase::Saving);
@@ -217,22 +218,37 @@ impl Rows {
                                 .child(
                                     Input::new(&row.name)
                                         .id(id("name"))
-                                        .disabled(saving || row.held != Held::Nothing),
+                                        .disabled(saving || row.held != Held::Nothing)
+                                        .touch_row(),
                                 ),
                         )
                         .child(
                             TabBar::new(id("from"))
                                 .segmented()
                                 .selected_index(usize::from(row.from == Source::Env))
-                                .child(Tab::new().label("Value").disabled(saving))
-                                .child(Tab::new().label("From env").disabled(saving))
+                                .child(
+                                    Tab::new()
+                                        .label("Value")
+                                        .disabled(saving)
+                                        .touch_in(Reach::Area, window),
+                                )
+                                .child(
+                                    Tab::new()
+                                        .label("From env")
+                                        .disabled(saving)
+                                        .touch_in(Reach::Area, window),
+                                )
                                 .on_click(move |ix: &usize, _, cx| {
                                     let from = if *ix == 1 { Source::Env } else { Source::Value };
                                     let _ =
                                         pick.update(cx, |this, cx| this.set_from(key, from, cx));
                                 }),
                         )
-                        .child(div().flex_1().child(field.id(id("value")).disabled(saving)))
+                        .child(
+                            div()
+                                .flex_1()
+                                .child(field.id(id("value")).disabled(saving).touch_row()),
+                        )
                         .child(
                             Button::new(id("remove"))
                                 .ghost()

@@ -14,12 +14,12 @@ use std::{
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    dialog::{Dialog, DialogEntrance, DialogFooter, DialogId},
+    button::ButtonVariants as _,
+    dialog::{Dialog, DialogClose, DialogContent, DialogEntrance, DialogFooter, DialogId},
     h_flex,
     scroll::ScrollableElement as _,
-    v_flex, window_paddings, ActiveTheme as _, FocusableExt as _, Icon, ThemeStyled as _,
-    WindowExt as _,
+    v_flex, window_paddings, ActiveTheme as _, FocusableExt as _, Icon, Sizable as _,
+    ThemeStyled as _, WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -28,7 +28,12 @@ use gpui_kit::{
     Window,
 };
 
-use crate::{design::space, keys, view_focus::leave_field};
+use crate::{
+    design::{space, Button, Touch as _, TOOL},
+    keys,
+    view_focus::leave_field,
+    window_fit::Room,
+};
 
 /// A dialog with a list, 544 px at 100%: room for "Keeps branch
 /// rho/rho-ui-4c1be07a, with 4 commits found nowhere else" on a line.
@@ -69,6 +74,44 @@ pub(crate) fn open_dialog(
         unopened.set(window.focused(cx));
     }
     id
+}
+
+/// Whether a dialog shows the × that closes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Corner {
+    Close,
+    Empty,
+}
+
+/// Lays `content` out to the edges of `dialog`, its × over it.
+///
+/// Kit fixes the size of a dialog's × (gpui-component 1.1.0's
+/// `dialog/dialog.rs`), so on a phone's page this draws one a finger hits.
+pub(crate) fn to_the_edges(
+    dialog: Dialog,
+    corner: Corner,
+    window: &Window,
+    content: impl Fn(DialogContent, &mut Window, &mut App) -> DialogContent + 'static,
+) -> Dialog {
+    let closes = corner == Corner::Close;
+    let dialog = dialog.p_0();
+    if Room::of(window) == Room::Sides {
+        return dialog.close_button(closes).content(content);
+    }
+    dialog
+        .close_button(false)
+        .content(move |body, window, cx| content(body, window, cx).children(closes.then(close)))
+}
+
+fn close() -> impl IntoElement {
+    let close = DialogClose::new().trigger(|button| {
+        button
+            .ghost()
+            .with_size(TOOL)
+            .icon(Lucide::Close)
+            .touch_area()
+    });
+    div().absolute().top_0().right_0().occlude().child(close)
 }
 
 /// Leaves the keyboard on `itself`, the dialog that opens, where Kit would

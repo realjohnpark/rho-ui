@@ -9,14 +9,12 @@
 use std::rc::Rc;
 
 use crate::design;
+use crate::design::{Button, Touch as _};
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex,
-    hover_card::HoverCard,
-    progress::ProgressCircle,
-    v_flex, ActiveTheme as _, Icon, Sizable as _,
+    button::ButtonVariants as _, h_flex, hover_card::HoverCard, progress::ProgressCircle, v_flex,
+    ActiveTheme as _, Icon, Sizable as _,
 };
 use gpui_kit::{
     div, Anchor, AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -143,6 +141,7 @@ fn trigger(on_click: Option<OnClick>, label: String, shows: AnyElement, cx: &App
             .accessibility_label(label)
             .child(shows)
             .on_click(move |_, window, cx| on_click(window, cx))
+            .touch_area()
             .into_any_element(),
         None => h_flex()
             .id("composer-usage")

@@ -4,11 +4,12 @@
 //! know it by, as rho does.
 
 use super::{list, set_label, set_local_label, SettingsView};
+use crate::design::{Button, Touch as _, TouchMenu as _};
 use crate::machines::MachineId;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     dialog::DialogEntrance,
     h_flex,
     input::{Input, InputEvent, InputState},
@@ -58,18 +59,21 @@ impl SettingsView {
                 .small()
                 .icon(Lucide::Ellipsis)
                 .accessibility_label(list::control_name("More", machine, cx))
-                .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+                .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, _| {
                     let (view, id, name) = (weak.clone(), id.clone(), name.clone());
                     let rename = PopupMenuItem::new("Rename…").on_click(move |_, window, cx| {
                         open(&view, &id, &name, window, cx);
                     });
-                    let menu = if renames { menu.item(rename) } else { menu };
+                    let menu = if renames {
+                        menu.row(rename, window)
+                    } else {
+                        menu
+                    };
                     match removal.clone() {
-                        Some(removal) => menu.item(super::removal::menu_item(
-                            removal,
-                            weak.clone(),
-                            label.clone(),
-                        )),
+                        Some(removal) => menu.row(
+                            super::removal::menu_item(removal, weak.clone(), label.clone()),
+                            window,
+                        ),
                         None => menu,
                     }
                 })
@@ -171,7 +175,12 @@ impl Render for Rename {
         });
         v_flex()
             .gap_3()
-            .child(Input::new(&self.name).id("rename-name").aria_label("Name"))
+            .child(
+                Input::new(&self.name)
+                    .id("rename-name")
+                    .aria_label("Name")
+                    .touch_row(),
+            )
             .children(failed)
             .child(
                 h_flex()

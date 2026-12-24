@@ -23,7 +23,7 @@ use std::{
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{Editor, EditorState, Position},
     list::ListItem,
@@ -50,7 +50,7 @@ use super::{
     links::TabLinks,
     message, message_with_action, RefreshAt,
 };
-use crate::design::space;
+use crate::design::{space, Button, Reach, Touch as _};
 use crate::{
     attachments::ImagePreview,
     decoded,
@@ -640,8 +640,8 @@ impl FilesSurface {
         let muted = cx.theme().muted_foreground;
         let (links, folder) = (self.links.clone(), self.place.path.clone());
         let (held, foot) = (self.menu.clone(), self.foot.clone());
-        let tree = tree(&self.tree, move |_, entry, _, _, cx| {
-            let row = render_entry(entry, &view, muted);
+        let tree = tree(&self.tree, move |_, entry, _, window, cx| {
+            let row = render_entry(entry, &view, muted).touch_in(Reach::Row, window);
             let Some(view) = view.upgrade() else {
                 return row;
             };
@@ -655,8 +655,8 @@ impl FilesSurface {
         })
         .context_menu(move |_, entry, none, window, cx| {
             if !entry.is_folder() {
-                let file = |menu, _: &mut Window, cx: &mut Context<'_, _>| {
-                    links.file_menu(&folder, &entry.item().id, menu, cx)
+                let file = |menu, window: &mut Window, cx: &mut Context<'_, _>| {
+                    links.file_menu(&folder, &entry.item().id, menu, window, cx)
                 };
                 foot.open(&held, file, window, cx);
             }

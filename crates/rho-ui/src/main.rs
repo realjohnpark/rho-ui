@@ -100,6 +100,10 @@ mod sign_in;
 mod site_icon;
 mod status_mark;
 mod store;
+#[expect(
+    clippy::disallowed_methods,
+    reason = "an agent's surface sizes its own buttons"
+)]
 mod surface_view;
 mod themes;
 mod time;

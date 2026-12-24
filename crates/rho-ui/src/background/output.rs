@@ -9,8 +9,7 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    clipboard::Clipboard,
+    button::ButtonVariants as _,
     empty::{Empty, EmptyDescription, EmptyHeader},
     h_flex,
     message_scroller::{MessageScroller, MessageScrollerState},
@@ -24,7 +23,7 @@ use gpui_kit::{
 };
 use rho_ui_core::{BackgroundId, BackgroundStatus, OutputLine, ProcessStream};
 
-use crate::design::{OnIconLine as _, TOOL};
+use crate::design::{Button, Clipboard, OnIconLine as _, TOOL};
 
 use super::{
     processes::{Done, Processes},

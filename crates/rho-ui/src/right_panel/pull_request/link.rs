@@ -8,7 +8,7 @@
 use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::ButtonVariants as _,
     h_flex,
     input::{Input, InputEvent, InputState},
     v_flex, ActiveTheme as _, Disableable as _, IconName, Sizable as _,
@@ -23,7 +23,7 @@ use rho_ui_core::LinkedPullRequest;
 
 use super::{header::full_name, PullRequestSurface};
 use crate::{
-    design::{space, FIELD, TOOL},
+    design::{space, Button, Touch as _, FIELD, TOOL},
     machines::SessionKey,
 };
 
@@ -207,7 +207,7 @@ impl PullRequestSurface {
                     .test_support()
                     .flex_1()
                     .min_w_0()
-                    .child(Input::new(&form.input).with_size(FIELD)),
+                    .child(Input::new(&form.input).with_size(FIELD).touch_row()),
             )
             .child(
                 Button::new("pull-request-link-submit")
