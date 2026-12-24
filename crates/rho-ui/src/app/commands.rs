@@ -9,14 +9,16 @@ use gpui_kit::component::{
     kbd::Kbd,
     WindowExt as _,
 };
-use gpui_kit::{Action, App, AppContext as _, Context, ParentElement as _, Styled as _, Window};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{Action, App, AppContext as _, Context, ParentElement as _, Styled, Window};
 
 use super::{Pane, RhoApp};
 use crate::confirm::{open_dialog, to_the_edges, Corner};
 use crate::right_panel::{OpenSurface, Surface};
 use crate::title_bar::ProjectCard;
 use crate::{
-    design::{Reach, Touch as _, COMMAND_PADDING},
+    design::{COMMAND_PADDING, FINGER},
+    window_fit::Room,
     FilterSessions, FindInTranscript, FocusPrompt, GoBack, NewLead, NewSession, NextTurn,
     OpenSettings, PreviousTurn, SearchSessions, ShowProject, ToggleRightPanel, ToggleSidebar,
 };
@@ -108,6 +110,10 @@ impl RhoApp {
             let root = root.clone();
             let commands = Rc::clone(&commands);
             let dialog = dialog.entrance(DialogEntrance::Fade);
+            // A finger's row by its line, not its child's height: Kit scrolls
+            // to a command by the height of a line of the palette's text.
+            let line = (Room::of(window) == Room::Page)
+                .then(|| FINGER - COMMAND_PADDING.to_pixels(window.rem_size()));
             to_the_edges(dialog, Corner::Close, window, move || {
                 // Kit's item.action dispatches before the dialog closes, with
                 // the palette's key context rather than the app's.
@@ -122,7 +128,6 @@ impl RhoApp {
                             .justify_between()
                             .child(label)
                             .children(key)
-                            .touch_in(Reach::Within(COMMAND_PADDING), window)
                     })
                 });
                 let root = root.clone();
@@ -130,6 +135,7 @@ impl RhoApp {
                     .bordered(false)
                     .placeholder("Search commands")
                     .max_h(gpui_kit::rems(21.))
+                    .when_some(line, Styled::line_height)
                     .items(items);
                 let commands = Rc::clone(&commands);
                 palette.on_confirm(move |index, window, cx| {
