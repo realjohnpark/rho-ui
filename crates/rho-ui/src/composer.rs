@@ -1927,7 +1927,9 @@ impl Composer {
         let by_last_line = || {
             h_flex()
                 .self_end()
-                .min_h(rems(LINE_REMS + 1.))
+                // A finger's controls are taller, and reach as far over it
+                // as under it.
+                .h(rems(LINE_REMS + 1.))
                 .gap(space::PART)
         };
         // A text box draws the lines before and after those it shows into

@@ -1387,6 +1387,7 @@ impl Render for InputCard {
             .test_support()
             // Named, so a screen reader reads the whole request, command and
             // all, as the card takes the keyboard.
+        let gap = if cramped { space::PART } else { space::SIBLING };
             .role(Role::Group)
             .aria_label(self.request.title().to_owned())
             .track_focus(&self.focus_handle)
@@ -1399,7 +1400,7 @@ impl Render for InputCard {
             .w_full()
             // Shrinks below its content, which the middle then scrolls.
             .min_h_0()
-            .gap(if cramped { space::PART } else { space::SIBLING })
+            .gap(gap)
             .map(|this| {
                 if minimized || cramped {
                     this.py_1()
@@ -1423,7 +1424,11 @@ impl Render for InputCard {
             })
             .children(self.render_middle(parts, cx))
             .children(self.render_timeout(cx).map(pinned))
-            .children(actions.map(|row| pinned(row).my(beside_margin(TOOL, window))))
+            // No further than the space around them reaches.
+            .children(actions.map(|row| {
+                let most = gap.to_pixels(window.rem_size());
+                pinned(row).my(beside_margin(TOOL, window).max(-most))
+            }))
     }
 }
 
