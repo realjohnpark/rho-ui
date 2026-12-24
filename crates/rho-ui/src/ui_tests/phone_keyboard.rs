@@ -5,7 +5,7 @@
 use gpui_kit::{point, InputEvent as _, ScrollDelta, ScrollEvent, TouchEvent, TouchPhase};
 
 use super::{history::tap, *};
-use crate::keys::AsPage;
+use crate::{keys::AsPage, window_fit::on_phone::OnPhone};
 
 /// A phone's page, and what its keyboard leaves of it.
 struct Phone {
@@ -176,7 +176,7 @@ fn a_request_and_the_message_share_a_phones_page() {
         ui.click("config-panel");
         ui.settle();
         ui.act(|window, cx| {
-            assert!(is_visible(window, "config-scope-started"));
+            assert!(is_visible(window, "config-panel-content"));
             window.press("escape", cx);
         });
 
@@ -248,6 +248,81 @@ fn a_requests_answers_stay_over_a_phones_keyboard() {
             assert_whole(&mut ui, &[field]);
             let asked = ui.bounds_of("input-card-body").size.height;
             assert!(asked >= px(40.), "{asked:?} of what {prompt} asks");
+            let [card, body] = ["input-card", "input-card-body"].map(|id| ui.bounds_of(id));
+            for &answer in answers {
+                let at = ui.bounds_of(answer);
+                let clear = at.top() >= body.bottom() && at.bottom() <= card.bottom();
+                assert!(clear, "{answer} at {at:?} under {body:?} in {card:?}");
+            }
         }
     }
+}
+
+/// The answers wrap where a small phone's card has no room for them on a
+/// line; none is cut off at its side.
+#[test]
+fn a_small_phones_card_holds_each_answer() {
+    let mut ui = start("phone-small-card", &SMALL);
+    ui.send("questions");
+    ui.wait_until("the request", |window, _, _| {
+        is_visible(window, "questions-next")
+    });
+    ui.click("question-lang-rust");
+    ui.click("questions-next");
+    ui.settle();
+    ui.shot("second");
+    let card = ui.bounds_of("input-card");
+    for answer in ["approval-decline", "questions-skip", "questions-submit"] {
+        let at = ui.bounds_of(answer);
+        assert_eq!(card.intersect(&at), at, "{answer} in {card:?}");
+    }
+}
+
+/// The button that opens the sidebar lies on the title bar, and goes and
+/// comes back with it: left behind, it would cover what the user writes in.
+/// The open sidebar shuts by its own, however little of the page is left.
+#[test]
+fn the_sidebars_button_goes_with_the_title_bar() {
+    const PAGE: (f32, f32) = (750., 320.);
+    const TYPING: (f32, f32) = (750., 149.);
+    let mut ui = start("phone-button", &ON_ITS_SIDE);
+    let _phone = OnPhone::new();
+    scale_window(&mut ui, 100, PAGE);
+    let is_there = |ui: &mut Harness| {
+        let mut there = false;
+        ui.act(|window, _| there = is_visible(window, "toggle-sidebar"));
+        there
+    };
+    assert!(is_there(&mut ui));
+
+    tap_composer(&mut ui);
+    scale_window(&mut ui, 100, TYPING);
+    ui.shot("composer");
+    assert!(!is_there(&mut ui), "over the composer");
+    ui.act(|window, cx| window.press("secondary-f", cx));
+    ui.settle();
+    assert!(!is_there(&mut ui), "over the find bar");
+    ui.act(|window, cx| window.press("escape", cx));
+
+    scale_window(&mut ui, 100, PAGE);
+    assert!(is_there(&mut ui), "back with the title bar");
+    ui.click("toggle-sidebar");
+    ui.settle();
+    scale_window(&mut ui, 100, TYPING);
+    ui.act(|window, _| assert!(is_visible(window, "beside-side")));
+    ui.click("toggle-sidebar");
+    ui.settle();
+    ui.act(|window, _| assert!(!is_visible(window, "beside-side")));
+
+    scale_window(&mut ui, 100, PAGE);
+    ui.act(|window, cx| window.press("secondary-n", cx));
+    ui.settle();
+    // Which projects it is for is asked over it.
+    ui.act(|window, cx| window.press("escape", cx));
+    ui.settle();
+    assert!(is_there(&mut ui), "on a new session's page");
+    tap(&mut ui, &"input-state".into());
+    scale_window(&mut ui, 100, TYPING);
+    ui.shot("draft");
+    assert!(!is_there(&mut ui), "over a new session's composer");
 }

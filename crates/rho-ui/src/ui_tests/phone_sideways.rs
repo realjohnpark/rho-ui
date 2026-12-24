@@ -1,7 +1,7 @@
 //! A phone held on its side: wide enough for the desktop's layout, and so
 //! short that its keyboard leaves a strip. It keeps the phone's layout.
 
-use super::{history::tap, *};
+use super::{configured, history::tap, *};
 use crate::{keys::AsPage, window_fit::on_phone::OnPhone};
 
 const UPRIGHT: (f32, f32) = (402., 731.);
@@ -71,6 +71,12 @@ fn turning_a_phone_keeps_its_page() {
     for key in [Key::SidebarLayout, Key::RightPanel] {
         assert_eq!(ui.state.get(key), None, "saved for the desktop too");
     }
+
+    // Less than all of the page would leave cut-off controls beside it.
+    turn(&mut ui, SIDEWAYS);
+    ui.toggle_panel_key();
+    let panel = ui.bounds_of("right-panel");
+    assert_eq!((panel.left(), panel.right()), (px(0.), px(SIDEWAYS.0)));
 }
 
 /// A new session's question isn't cut off by the title bar, and its composer
@@ -90,12 +96,31 @@ fn a_new_session_fits_a_phone_on_its_side() {
         turn(&mut ui, page);
         shots(&mut ui, name);
         assert!(is_whole(&mut ui, "composer"), "{name}");
-        let bar = ui.bounds_of("title-bar").bottom();
         ui.act(|window, _| {
+            // Above a keyboard the composer may have the page to itself.
+            let bar = (window.try_find("title-bar")).map_or(px(0.), |bar| bar.bounds().bottom());
             if let Some(question) = window.try_find("draft-headline") {
                 assert!(question.bounds().top() >= bar, "{name}");
             }
             assert!(window.find("composer").bounds().top() >= bar, "{name}");
         });
+    }
+}
+
+/// The buttons under a form wrap where a small phone has no room for them on
+/// a line; none is cut off at its side.
+#[test]
+fn a_small_phone_shows_each_button_of_a_form() {
+    let mut ui = configured::open_with_s1("phone-small-form", Script::default());
+    let _phone = OnPhone::new();
+    ui.cx.update(|cx| cx.set_global(AsPage));
+    turn(&mut ui, (320., 568.));
+    configured::reveal(&mut ui, "mcp-add");
+    ui.click("mcp-add");
+    ui.wait_until("the form", |window, _, _| is_visible(window, "mcp-save"));
+    ui.settle();
+    shots(&mut ui, "small-form");
+    for button in ["mcp-test", "mcp-cancel", "mcp-save"] {
+        assert!(is_whole(&mut ui, button), "{button}");
     }
 }

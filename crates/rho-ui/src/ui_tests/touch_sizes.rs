@@ -19,7 +19,9 @@ const NARROW: Pixels = px(40.);
 
 const COMPACT: &str = "setting-general.auto_compact";
 
-const PRESSED: [Role; 11] = [
+/// But for a switch, whose area around its track takes its presses
+/// ([`a_press_in_a_controls_margin_works_it_once`]).
+const PRESSED: [Role; 10] = [
     Role::Button,
     Role::CheckBox,
     Role::ComboBox,
@@ -28,7 +30,6 @@ const PRESSED: [Role; 11] = [
     Role::ListBoxOption,
     Role::MenuItem,
     Role::RadioButton,
-    Role::Switch,
     Role::Tab,
     Role::TreeItem,
 ];
@@ -51,6 +52,15 @@ fn start(name: &'static str) -> Harness {
         is_visible(window, "session-local-s1")
     });
     ui
+}
+
+/// Opens the saved session, and waits until it takes a message.
+fn open_session(ui: &mut Harness) {
+    ui.click("session-local-s1");
+    ui.wait_until("its history", |window, _, _| {
+        is_usable(window, "config-panel")
+    });
+    ui.settle();
 }
 
 /// Asserts a finger hits each control drawn in `state`, and none is cut off
@@ -105,7 +115,7 @@ fn a_finger_hits_every_control_of_a_phones_page() {
         a_finger_hits_each(&mut ui, "start");
         ui.toggle_pane("toggle-sidebar");
         a_finger_hits_each(&mut ui, "sidebar");
-        ui.click("session-local-s1");
+        open_session(&mut ui);
         a_finger_hits_each(&mut ui, "session");
         for menu in ["session-menu", "config-mode", "config-panel"] {
             ui.click(menu);
@@ -138,6 +148,7 @@ fn a_finger_hits_every_control_of_a_phones_page() {
         a_finger_hits_each(&mut ui, "commands");
         ui.act(|window, cx| window.press("escape", cx));
         ui.settle();
+        ui.toggle_pane("toggle-sidebar");
         ui.click("open-settings");
         a_finger_hits_each(&mut ui, "settings");
         for page in ["Appearance", "About"] {
@@ -205,8 +216,7 @@ fn a_press_in_a_controls_margin_works_it_once() {
     let mut ui = start("touch-margins");
     scale_window(&mut ui, 100, PHONES[0]);
     ui.toggle_pane("toggle-sidebar");
-    ui.click("session-local-s1");
-    ui.settle();
+    open_session(&mut ui);
     ui.send("questions");
     ui.wait_until("the question", |window, _, _| {
         is_visible(window, "question-lang-rust")
@@ -217,6 +227,7 @@ fn a_press_in_a_controls_margin_works_it_once() {
         assert!(!is_visible(window, "question-lang-rust"), "minimized");
     });
 
+    ui.toggle_pane("toggle-sidebar");
     ui.click("open-settings");
     ui.settle();
     open_settings_page(&mut ui, "Rho");
@@ -240,8 +251,7 @@ fn a_low_pages_answers_take_no_room_from_the_request() {
     let mut ui = start("touch-low");
     scale_window(&mut ui, 100, LOW);
     ui.toggle_pane("toggle-sidebar");
-    ui.click("session-local-s1");
-    ui.settle();
+    open_session(&mut ui);
     ui.send("list files");
     ui.wait_until("the approval", |window, _, _| {
         is_visible(window, "approval-allow-once")
