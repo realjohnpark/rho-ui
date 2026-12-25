@@ -1806,7 +1806,7 @@ impl DraftView {
 }
 
 impl Render for DraftView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let view = cx.entity().downgrade();
         let mode = if self.has_prompt() {
             ComposerMode::Send
@@ -1875,9 +1875,10 @@ impl Render for DraftView {
             ProjectPicker::missing_warning(&self.picker, cx).map(IntoElement::into_any_element);
         let above: Vec<AnyElement> = error.into_iter().chain(sign_in).chain(missing).collect();
         if let Some(settings) = &settings {
-            composer = composer.trailing(SessionSettings::render_panel_button(settings, cx));
+            composer =
+                composer.trailing(SessionSettings::render_panel_button(settings, window, cx));
         }
-        self.render_page(composer, settings.as_ref(), above, cx)
+        self.render_page(composer, settings.as_ref(), above, window, cx)
             .into_any_element()
     }
 }
@@ -1891,6 +1892,7 @@ impl DraftView {
         composer: Composer,
         settings: Option<&Entity<SessionSettings>>,
         above: Vec<AnyElement>,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let own = self.workspace.as_ref().map(|workspace| workspace.read(cx));
@@ -1933,7 +1935,8 @@ impl DraftView {
         let controls = self
             .picker
             .update(cx, |picker, cx| picker.render_page_controls(cx));
-        let mode = settings.map(|settings| SessionSettings::render_quiet_mode(settings, cx));
+        let mode =
+            settings.map(|settings| SessionSettings::render_quiet_mode(settings, window, cx));
         let note = self.picker.read(cx).reach_note(cx).map(|note| {
             div()
                 .px_2()

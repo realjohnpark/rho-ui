@@ -25,7 +25,7 @@ fn start(name: &'static str) -> Harness {
 /// it: the page's own first control or text, `first`, starts right of it.
 fn open_sidebar_from(ui: &mut Harness, first: &'static str) {
     let (button, first) = (ui.bounds_of("toggle-sidebar"), ui.bounds_of(first));
-    assert_eq!((button.left(), button.right()), (px(8.), px(40.)));
+    assert_eq!((button.left(), button.right()), (px(8.), px(52.)));
     assert!(button.right() < first.left(), "{button:?} on {first:?}");
     ui.toggle_pane("toggle-sidebar");
     assert!(shows(ui, "sidebar") && shows(ui, BESIDE));
@@ -196,6 +196,9 @@ fn the_narrow_pages_button_tells_what_the_sessions_do() {
     ui.wait_for_label("toggle-sidebar", "Expand sidebar");
     ui.fake().pose("s1", Pose::Approval("make deploy"));
     ui.wait_for_label("toggle-sidebar", "Expand sidebar: 1 session needs you");
+    let [button, frame] = ["toggle-sidebar", "page-button-frame"].map(|id| ui.bounds_of(id));
+    assert_eq!(frame.center(), button.center(), "the mark by the icon");
+    assert!(frame.size.width < button.size.width, "{frame:?}");
     shots(&mut ui, "needs-you");
     ui.toggle_pane("toggle-sidebar");
     ui.wait_for_label("toggle-sidebar", "Collapse sidebar");

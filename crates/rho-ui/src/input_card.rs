@@ -59,8 +59,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, relative, rems, AnyElement, App, AppContext as _, Autocapitalize, Context, Entity,
     EventEmitter, FocusHandle, Focusable as _, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Render, Role, SharedString, StatefulInteractiveElement as _,
-    StyleRefinement, Styled as _, Subscription, Task, TextInputAction, Window,
+    ParentElement as _, Pixels, Rems, Render, Role, SharedString, StatefulInteractiveElement as _,
+    StyleRefinement, Styled, Subscription, Task, TextInputAction, Window,
 };
 use rho_ui_core::{
     Answer, ChoiceKind, Form, InputChoice, InputId, InputRequest, Question, Questions,
@@ -68,13 +68,14 @@ use rho_ui_core::{
 };
 
 use crate::{
-    design::{problem_line, space, Pill as _, TOOL},
+    design::{problem_line, space, touch_gain, touch_pad, Pill as _, Touch as _, TOOL},
     in_view::InView,
     keys,
     path_links::PathLinks,
     scroll_keys::{ScrollKey, LINES_CONTEXT},
     sign_in,
     typed::{waits_while, Waits},
+    window_fit::Room,
     workspaces::tilde,
     StopTurn,
 };
@@ -88,6 +89,25 @@ const TICK: Duration = Duration::from_secs(1);
 /// transcript 30 px, cutting its last line; 55% keeps the prompt and the
 /// line under it there, and at 100% shows five of a question's choices.
 pub(crate) const CARD_MAX_SHARE: f32 = 0.55;
+
+/// A [`TOOL`] button's height.
+const ANSWER_HEIGHT: Rems = rems(1.5);
+
+/// The most the card takes of a session view `view` tall: its share, and
+/// what a finger's answers add, which must not come out of the words the
+/// user answers.
+pub(crate) fn most_height(view: Pixels, window: &Window) -> Pixels {
+    view * CARD_MAX_SHARE + touch_gain(ANSWER_HEIGHT, window)
+}
+
+/// Between the card's rows: less on a phone's page, where the answers take
+/// more of its height.
+fn row_gap(window: &Window) -> Rems {
+    match Room::of(window) {
+        Room::Sides => space::SIBLING,
+        Room::Page => space::PART,
+    }
+}
 
 /// The narrowest a card's text box gets beside its buttons, in rems: 192
 /// px at 100%, room for a short reason or a pasted key's first characters.
@@ -873,6 +893,7 @@ impl InputCard {
         &self,
         choices: &[InputChoice],
         emphasis: Emphasis,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Vec<AnyElement> {
         let default_ix = match emphasis {
@@ -888,6 +909,7 @@ impl InputCard {
                 let kind = choice.kind();
                 Button::new(SharedString::from(format!("approval-{}", choice.id())))
                     .with_size(TOOL)
+                    .touch_area(window)
                     .label(choice.label().to_owned())
                     .disabled(self.sending)
                     .map(|button| {
@@ -919,7 +941,7 @@ impl InputCard {
         let items: Vec<_> = questions
             .questions
             .iter()
-            .map(|question| render_question(state, question, text, &self.middle, cx))
+            .map(|question| render_question(state, question, text, &self.middle, window, cx))
             .collect();
         Some(
             Questionnaire::new(state)
@@ -937,6 +959,7 @@ impl InputCard {
         &self,
         state: &Entity<QuestionnaireState>,
         decline: &InputChoice,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let navigation = state.read(cx).navigation_state();
@@ -948,23 +971,31 @@ impl InputCard {
         });
         let actions = QuestionnaireActions::new(state)
             .gap(space::SIBLING)
-            .children(self.buttons(std::slice::from_ref(decline), Emphasis::None, cx))
+            .children(self.buttons(std::slice::from_ref(decline), Emphasis::None, window, cx))
             .child(div().flex_1())
             .when(navigation.is_previous_visible(), |this| {
-                let previous = QuestionnairePrevious::new(state).with_size(TOOL);
+                let previous = QuestionnairePrevious::new(state)
+                    .with_size(TOOL)
+                    .touch_area(window);
                 this.child(action("questions-previous", previous))
             })
             .when(navigation.is_skip_visible(), |this| {
-                let skip = QuestionnaireSkip::new(state).with_size(TOOL);
+                let skip = QuestionnaireSkip::new(state)
+                    .with_size(TOOL)
+                    .touch_area(window);
                 this.child(action("questions-skip", skip))
             })
             .when(navigation.is_next_visible(), |this| {
-                let next = QuestionnaireNext::new(state).with_size(TOOL);
+                let next = QuestionnaireNext::new(state)
+                    .with_size(TOOL)
+                    .touch_area(window);
                 this.child(action("questions-next", next))
             })
             // Submitting answers everything: it keeps its word.
             .when(navigation.is_submit_visible(), |this| {
-                let submit = QuestionnaireSubmit::new(state).with_size(TOOL);
+                let submit = QuestionnaireSubmit::new(state)
+                    .with_size(TOOL)
+                    .touch_area(window);
                 this.child(action("questions-submit", submit))
             });
         row.child(actions).into_any_element()
@@ -1145,11 +1176,13 @@ fn render_question(
     question: &Question,
     text: Pixels,
     middle: &InView<Control>,
+    window: &Window,
     cx: &App,
 ) -> QuestionnaireItem {
     let item = SharedString::from(question.id.clone());
     let muted = cx.theme().muted_foreground;
     let suggested = question.marked();
+    let pad = touch_pad(text * CHOICE_LINE, window);
     let choices = question.choices.iter().map(|choice| {
         let selected = state
             .read(cx)
@@ -1182,6 +1215,7 @@ fn render_question(
             // description instead of spilling out of the card.
             QuestionnaireChoice::new(state, item.clone(), choice.value.clone())
                 .content_style(StyleRefinement::default().min_w_0())
+                .when_some(pad, Styled::py)
                 // Kit outlines an empty indicator in the color of an
                 // input's border, which the card's background hides.
                 .when(!selected, |this| {
@@ -1217,12 +1251,21 @@ fn render_question(
             // named size drops the choices' inset.
             let input = QuestionnaireInput::new(state, item.clone())
                 .with_size(Size::Medium)
-                .pl(text * CHOICE_INSET);
+                .pl(text * CHOICE_INSET)
+                .touch_row(window);
             let control = Control::Other(item.clone());
             let holder = div().id(control.element_id()).test_support();
             this.child(middle.note(holder, control).child(input))
         })
         .child(QuestionnaireError::new(state, item))
+}
+
+/// `input` in a row with the card's buttons, whose room it fills.
+fn text_box(input: Input, window: &Window) -> impl IntoElement {
+    div()
+        .flex_1()
+        .min_w(rems(TEXT_BOX_MIN_REMS))
+        .child(input.with_size(TOOL).touch_row(window))
 }
 
 /// Whether a row of buttons stresses its default answer.
@@ -1242,22 +1285,18 @@ impl Render for InputCard {
             | Body::Unsupported => (None, None),
             Body::Questions { state, decline, .. } => (
                 self.render_questions(state, window, cx),
-                Some(self.render_question_actions(state, decline, cx)),
+                Some(self.render_question_actions(state, decline, window, cx)),
             ),
             // The text box fills the buttons' row, so the card is no taller
             // for it.
             Body::Choices { choices, text } => {
                 let row = h_flex()
                     .flex_wrap()
-                    .gap(space::SIBLING)
-                    .children(self.buttons(choices, Emphasis::Default, cx))
+                    .gap_x(space::SIBLING)
+                    .gap_y(row_gap(window))
+                    .children(self.buttons(choices, Emphasis::Default, window, cx))
                     .when_some(text.as_ref(), |this, (text, _)| {
-                        this.child(
-                            div()
-                                .flex_1()
-                                .min_w(rems(TEXT_BOX_MIN_REMS))
-                                .child(Input::new(text).id("input-text").with_size(TOOL)),
-                        )
+                        this.child(text_box(Input::new(text).id("input-text"), window))
                     });
                 (None, Some(row.into_any_element()))
             }
@@ -1277,22 +1316,21 @@ impl Render for InputCard {
                 };
                 let save = Button::new("secret-save")
                     .with_size(TOOL)
+                    .touch_area(window)
                     .primary()
                     .label(label)
                     .disabled(self.sending)
                     .on_click(cx.listener(|this, _, window, cx| this.save_secret(window, cx)));
-                let decline = self.buttons(std::slice::from_ref(decline), Emphasis::None, cx);
+                let decline =
+                    self.buttons(std::slice::from_ref(decline), Emphasis::None, window, cx);
                 let row = h_flex()
                     .flex_wrap()
-                    .gap(space::SIBLING)
-                    .child(
-                        div().flex_1().min_w(rems(TEXT_BOX_MIN_REMS)).child(
-                            Input::new(value)
-                                .id("secret-value")
-                                .with_size(TOOL)
-                                .mask_toggle(),
-                        ),
-                    )
+                    .gap_x(space::SIBLING)
+                    .gap_y(row_gap(window))
+                    .child(text_box(
+                        Input::new(value).id("secret-value").mask_toggle(),
+                        window,
+                    ))
                     .child(save)
                     .children(decline);
                 let refusal = refused.map(|refusal| {
@@ -1331,8 +1369,12 @@ impl Render for InputCard {
             .w_full()
             // Shrinks below its content, which the middle then scrolls.
             .min_h_0()
-            .gap(space::SIBLING)
-            .map(|this| if minimized { this.py_1() } else { this.py_3() })
+            .gap(row_gap(window))
+            .map(|this| match Room::of(window) {
+                _ if minimized => this.py_1(),
+                Room::Sides => this.py_3(),
+                Room::Page => this.py_2(),
+            })
             .rounded(cx.theme().radius_lg)
             .border_1()
             // The composer's frame, which the card sits on.

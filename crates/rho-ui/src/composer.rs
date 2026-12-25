@@ -69,13 +69,14 @@ use crate::design::ghost_on_secondary;
 use crate::typed::{textarea, OnRestart};
 use crate::{
     attachments::{self, Picked, Preview},
-    design::{space, CHROME},
+    design::{space, touch_size, Touch as _, CHROME, FINGER},
     keys::{by_touch, main_modifier},
     machines::MachineId,
     settings::{SendKey, Settings},
     updates::UpdateRho,
     usage::UsageRing,
     view_focus::secret_over,
+    window_fit::Room,
 };
 
 /// Grows from one line to this many before it scrolls: enough for a short
@@ -1175,7 +1176,7 @@ pub(crate) enum FooterFit {
 }
 
 /// Draws the footer's leading controls to fit it.
-type Leading = Box<dyn FnOnce(FooterFit, &App) -> AnyElement>;
+type Leading = Box<dyn FnOnce(FooterFit, &Window, &App) -> AnyElement>;
 
 #[derive(IntoElement)]
 pub(crate) struct Composer {
@@ -1220,9 +1221,11 @@ impl Composer {
 
     pub(crate) fn leading<E: IntoElement>(
         mut self,
-        controls: impl FnOnce(FooterFit, &App) -> E + 'static,
+        controls: impl FnOnce(FooterFit, &Window, &App) -> E + 'static,
     ) -> Self {
-        self.leading = Some(Box::new(|fit, cx| controls(fit, cx).into_any_element()));
+        self.leading = Some(Box::new(|fit, window, cx| {
+            controls(fit, window, cx).into_any_element()
+        }));
         self
     }
 
@@ -1671,9 +1674,9 @@ impl RenderOnce for Composer {
         let menu = self.render_menu(cx);
         let takes_input = self.mode.takes_input();
         let text_box = self.render_text_box(cx);
-        let attach = self.render_attach(cx);
-        let steer = self.render_steer(cx);
-        let action = self.render_action(cx);
+        let attach = self.render_attach(cx).touch_area(window);
+        let steer = self.render_steer(cx).map(|send| send.touch_area(window));
+        let action = self.render_action(cx).touch_area(window);
         let drop_into = self.state.clone();
         // Kit's remove control rides 6px, 0.375 rem at the default rem,
         // above and right of each card, in room the card keeps for it. When
@@ -1691,12 +1694,20 @@ impl RenderOnce for Composer {
             Some(_) => LABELED_LEAST + FOOTER_HEIGHT + space::SIBLING,
             None => LABELED_LEAST,
         };
+        let room = Room::of(window);
         let footer = container_query(move |size, window, cx| {
-            let (fit, gap) = if size.width < labeled.to_pixels(window.rem_size()) {
-                (FooterFit::Compact, space::PART)
-            } else {
-                (FooterFit::Labeled, space::SIBLING)
+            let labeled = labeled.to_pixels(window.rem_size());
+            let (fit, gap) = match room {
+                Room::Sides if size.width < labeled => (FooterFit::Compact, space::PART),
+                // Controls a finger hits take about one more's room, and
+                // their glyphs are apart without a gap.
+                Room::Page if size.width < labeled + FINGER => (FooterFit::Compact, rems(0.)),
+                Room::Sides | Room::Page => (FooterFit::Labeled, space::SIBLING),
             };
+            // Send beside Stop leaves the model no room in the narrowest,
+            // unless the ring gives way until the message goes.
+            let tight = room == Room::Page && steer.is_some() && size.width < FINGER * 7.;
+            let apart = steer.is_some() && gap == rems(0.);
             h_flex()
                 .size_full()
                 .gap(gap)
@@ -1706,7 +1717,7 @@ impl RenderOnce for Composer {
                 .child(
                     h_flex()
                         .flex_1()
-                        .children(leading.map(|draw| draw(fit, cx))),
+                        .children(leading.map(|draw| draw(fit, window, cx))),
                 )
                 .child(
                     // Clipped, so what has no room left never lies under
@@ -1718,22 +1729,36 @@ impl RenderOnce for Composer {
                         .m(-FOCUS_RING)
                         .gap(gap)
                         .children(status)
-                        .children(usage)
+                        .children(usage.filter(|_| !tight))
                         .children(trailing),
                 )
                 .children(steer)
-                .child(action)
+                // A slip off Send must not stop the turn.
+                .child(action.when(apart, |stop| stop.ml(space::PART)))
         })
-        .h(FOOTER_HEIGHT);
+        .h(touch_size(FOOTER_HEIGHT, window));
         let theme = cx.theme();
+        // On a phone's page the footer's buttons pad their own glyphs.
+        let (under_text, under_footer) = match room {
+            Room::Sides => (space::SIBLING, space::SIBLING),
+            Room::Page => (rems(0.), space::PART),
+        };
+        let typed = v_flex()
+            .w_full()
+            .gap(under_text)
+            .child(text_box)
+            .child(footer);
         let input_box = v_flex()
             .id("composer")
             .test_support()
             .w_full()
             .gap(space::SIBLING)
             .pt(top)
-            .px_3()
-            .pb_2()
+            .map(|composer| match room {
+                Room::Sides => composer.px_3(),
+                Room::Page => composer.px_2(),
+            })
+            .pb(under_footer)
             .rounded(theme.radius_2xl())
             .border_1()
             .border_color(
@@ -1755,8 +1780,7 @@ impl RenderOnce for Composer {
             .children(menu)
             .children(quotes)
             .children(attachments)
-            .child(text_box)
-            .child(footer);
+            .child(typed);
         v_flex().w_full().gap_2().children(refusal).child(input_box)
     }
 }

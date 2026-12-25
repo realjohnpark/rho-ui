@@ -19,7 +19,7 @@ use rho_ui_core::{BackgroundStatus, Kind};
 use super::{listed_background, SessionEvent, SessionView};
 use crate::{
     added_dirs::AddedDirs,
-    design::CHROME,
+    design::{Touch as _, CHROME},
     menus::DropdownMenu as _,
     right_panel::{PanelRequest, Surface},
 };
@@ -27,7 +27,7 @@ use crate::{
 impl SessionView {
     /// The ⋯ button at the header's right, the menu it opens, and the
     /// added directories' list, which hangs from its corner.
-    pub(super) fn render_header_menu(&self, cx: &Context<'_, Self>) -> AnyElement {
+    pub(super) fn render_header_menu(&self, window: &Window, cx: &Context<'_, Self>) -> AnyElement {
         let surfaces = self.menu_surfaces();
         let dirs = self
             .added_dirs
@@ -38,6 +38,7 @@ impl SessionView {
         let button = Button::new("session-menu")
             .ghost()
             .with_size(CHROME)
+            .touch_area(window)
             .icon(IconName::Ellipsis)
             .accessibility_label("More");
         let button = button.tooltip("More");
