@@ -193,6 +193,7 @@ mod settings_stick;
 mod setup_agents;
 mod setup_install;
 mod several_repositories;
+mod short_dialogs;
 mod sidebar_keys;
 mod sidebar_press;
 mod sign_ins;
