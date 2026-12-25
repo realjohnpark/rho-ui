@@ -23,12 +23,23 @@ gpui_kit::actions!(
     ]
 );
 
+/// What the user writes in, besides the request that waits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Writes {
+    /// The composer.
+    Message,
+    /// The find bar.
+    Find,
+}
+
 /// A view's own focus, in two places: one where what is typed reaches
 /// nothing, and one that waits for the first letter of its message.
 pub(crate) struct ViewFocus {
     quiet: FocusHandle,
     waiting: FocusHandle,
     message: Entity<TextareaState>,
+    /// What the user writes in, as last drawn.
+    pub(crate) writes: Option<Writes>,
     /// Keep the rest of a [`HalfTyped`] secret out of the message.
     _guards: [Subscription; 3],
 }
@@ -119,6 +130,7 @@ impl ViewFocus {
             quiet,
             waiting,
             message,
+            writes: None,
             _guards: [on_box, on_waiting, keys],
         }
     }
@@ -144,7 +156,18 @@ impl ViewFocus {
     /// keyboard, or the view waits for its next letter. Where it doesn't, it
     /// may be a key or a secret, whose rest must not go on in a message.
     pub(crate) fn on_message(&self, window: &Window, cx: &App) -> bool {
-        self.waiting.is_focused(window) || self.message.focus_handle(cx).is_focused(window)
+        self.waiting.is_focused(window) || self.in_message(window, cx)
+    }
+
+    /// Whether the message box has the keyboard.
+    pub(crate) fn in_message(&self, window: &Window, cx: &App) -> bool {
+        self.message.focus_handle(cx).is_focused(window)
+    }
+
+    /// Whether something other than the view itself and its message has the
+    /// keyboard.
+    pub(crate) fn is_elsewhere(&self, window: &Window, cx: &App) -> bool {
+        window.focused(cx).is_some_and(|focus| focus != self.quiet) && !self.on_message(window, cx)
     }
 
     /// After a tap in a page that nothing in the view took, has the keyboard

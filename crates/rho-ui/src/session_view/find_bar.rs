@@ -14,9 +14,9 @@ use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _,
 };
 use gpui_kit::{
-    div, rems, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Rems, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window,
+    div, rems, App, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _,
+    IntoElement, ParentElement as _, Rems, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window,
 };
 
 use super::older::Progress;
@@ -75,6 +75,11 @@ impl FindBar {
         self.input.update(cx, |input, cx| {
             input.set_value(query.to_owned(), window, cx);
         });
+    }
+
+    /// Whether the field has the keyboard.
+    pub(super) fn has_keyboard(&self, window: &Window, cx: &App) -> bool {
+        self.input.focus_handle(cx).is_focused(window)
     }
 
     /// Puts the keyboard in the field, its text selected to type over.

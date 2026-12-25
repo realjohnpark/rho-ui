@@ -141,7 +141,7 @@ use crate::{
     design::{space, CONTENT_WIDTH, TOOL},
     failure,
     held_menu::HeldMenu,
-    input_card::{self, InputCard, InputCardEvent, Queue},
+    input_card::{self, InputCard, InputCardEvent, Queue, Shape},
     keys,
     link_menu::{self, MenuLink, Pick, Runs},
     live::Live,
@@ -173,9 +173,9 @@ use crate::{
     },
     triggers::{self, Triggers},
     usage::UsageRing,
-    view_focus::{secret_half_typed, secret_over, ViewFocus},
+    view_focus::{secret_half_typed, secret_over, ViewFocus, Writes},
     web_link,
-    window_fit::Room,
+    window_fit::{self, Room},
     work::{deferred::OutputRetry, BrowserCalls, Browsing, Disclosure, WholeText},
     workspaces::{Workspace, WorkspaceRef},
 };
@@ -230,6 +230,24 @@ pub(crate) enum SessionEvent {
     FollowAgain,
     /// Open this saved session again, as its attach failed.
     OpenAgain,
+}
+
+/// Which of a request that waits and the message under it has the room, which
+/// a short page doesn't have for both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FooterRoom {
+    Both,
+    Request,
+    Message,
+    /// What the find bar looks through has it.
+    Neither,
+}
+
+impl FooterRoom {
+    /// Whether the composer gives its place to the request or the find bar.
+    fn hides_composer(self, window: &Window) -> bool {
+        matches!(self, Self::Request | Self::Neither) && window_fit::is_cramped(window)
+    }
 }
 
 /// Who writes the session, and where its view sits.
@@ -2978,6 +2996,7 @@ impl SessionView {
                 self.answer(*request, answer.clone(), card, window, cx);
             }
             InputCardEvent::Hold(request) => self.hold_input(*request, card, window, cx),
+            InputCardEvent::WriteMessage => self.focus_composer(window, cx),
         }
     }
 
@@ -3727,10 +3746,54 @@ impl SessionView {
             .label(label)
     }
 
+    /// What the user writes in, as the window has the keyboard now.
+    fn writing(&self, window: &Window, cx: &App) -> Option<Writes> {
+        let in_card =
+            (self.card.as_ref()).is_some_and(|(card, _)| card.read(cx).contains_focus(window, cx));
+        if in_card {
+            None
+        } else if (self.find.as_ref()).is_some_and(|find| find.has_keyboard(window, cx)) {
+            Some(Writes::Find)
+        } else if self.focus.in_message(window, cx) {
+            Some(Writes::Message)
+        } else {
+            // A menu opened from the composer, or a button of the find bar,
+            // has the keyboard, and would go if the request took the room.
+            self.focus.writes.filter(|&writes| {
+                (writes == Writes::Message || self.find.is_some())
+                    && self.focus.is_elsewhere(window, cx)
+            })
+        }
+    }
+
+    fn footer_room(&self, window: &Window, cx: &App) -> FooterRoom {
+        let Some((card, _)) = (self.card.as_ref()).filter(|_| window_fit::is_short(window)) else {
+            let finds = self.find.is_some() && self.focus.writes != Some(Writes::Message);
+            return if finds && window_fit::is_cramped(window) {
+                FooterRoom::Neither
+            } else {
+                FooterRoom::Both
+            };
+        };
+        match self.focus.writes {
+            None if window_fit::is_cramped(window) && card.read(cx).is_put_away() => {
+                FooterRoom::Message
+            }
+            None => FooterRoom::Request,
+            Some(Writes::Message) => FooterRoom::Message,
+            Some(Writes::Find) => FooterRoom::Neither,
+        }
+    }
+
     /// Errors, approvals and the composer, under the transcript. A
     /// subagent's session shows only how its run failed and its own
     /// running work.
-    fn render_footer(&self, window: &Window, cx: &mut Context<'_, Self>) -> AnyElement {
+    fn render_footer(
+        &self,
+        room: FooterRoom,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
         // The footer shrinks below its content when the window is too
         // short for it: the input card gives up the room, scrolling.
         let inner = v_flex()
@@ -3764,8 +3827,6 @@ impl SessionView {
                     .child(self.render_subagent_status(cx)),
             );
         }
-        let send_view = cx.entity().downgrade();
-        let stop_view = send_view.clone();
         wrap(
             inner
                 .children(self.render_error(cx))
@@ -3778,11 +3839,16 @@ impl SessionView {
                 .when_some(self.card.as_ref(), |this, (card, _)| {
                     // At most a share of the view, so the transcript keeps a
                     // strip of what led to the request; its middle scrolls.
-                    let most = input_card::most_height(self.height, window);
+                    // A short page has no room for the strip.
+                    let most = (room == FooterRoom::Both && self.height > Pixels::ZERO)
+                        .then(|| input_card::most_height(self.height, window));
+                    let folded = matches!(room, FooterRoom::Message | FooterRoom::Neither);
                     this.child(
                         v_flex()
                             .min_h_0()
-                            .when(self.height > Pixels::ZERO, |this| this.max_h(most))
+                            // Its header stays, whatever else has the room.
+                            .when(folded, gpui_kit::Styled::flex_shrink_0)
+                            .when_some(most, gpui_kit::Styled::max_h)
                             .child(card.clone()),
                     )
                 })
@@ -3801,34 +3867,47 @@ impl SessionView {
                 .children(self.render_held(cx))
                 .children(self.render_not_restored(cx))
                 .children(self.render_hooks_notice(cx))
-                .child(
-                    Composer::new(
-                        &self.composer,
-                        self.composer_mode(),
-                        move |window, cx| {
-                            let _ = send_view.update(cx, |this, cx| this.send(window, cx));
-                        },
-                        move |window, cx| {
-                            let _ = stop_view.update(cx, |this, cx| this.stop(window, cx));
-                        },
-                    )
-                    .leading({
-                        let settings = self.settings.clone();
-                        move |fit, window, cx| {
-                            SessionSettings::render_mode(&settings, fit, window, cx)
-                        }
-                    })
-                    .trailing(SessionSettings::render_panel_button(
-                        &self.settings,
-                        window,
-                        cx,
-                    ))
-                    .status(self.mcp.clone())
-                    .usage(Some(self.usage_ring(cx)))
-                    .refused(self.send_refusal(cx))
-                    .on_machine(&self.cwd.machine),
-                ),
+                .when(!room.hides_composer(window), |this| {
+                    this.child(self.render_composer(room, window, cx))
+                }),
         )
+    }
+
+    fn render_composer(
+        &self,
+        room: FooterRoom,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Composer {
+        let send_view = cx.entity().downgrade();
+        let stop_view = send_view.clone();
+        Composer::new(
+            &self.composer,
+            self.composer_mode(),
+            move |window, cx| {
+                let _ = send_view.update(cx, |this, cx| this.send(window, cx));
+            },
+            move |window, cx| {
+                let _ = stop_view.update(cx, |this, cx| this.stop(window, cx));
+            },
+        )
+        .leading({
+            let settings = self.settings.clone();
+            move |fit, window, cx| SessionSettings::render_mode(&settings, fit, window, cx)
+        })
+        .trailing(SessionSettings::render_panel_button(
+            &self.settings,
+            window,
+            cx,
+        ))
+        .status(self.mcp.clone())
+        .usage(Some(self.usage_ring(cx)))
+        .refused(self.send_refusal(cx))
+        .on_machine(&self.cwd.machine)
+        .beside(match room {
+            FooterRoom::Both | FooterRoom::Message => composer::Beside::Nothing,
+            FooterRoom::Request | FooterRoom::Neither => composer::Beside::Request,
+        })
     }
 
     /// The failed request's error, if one failed outside a turn, which
@@ -4427,6 +4506,17 @@ impl SessionView {
         self.composer.read(cx).input().read(cx).value().to_string()
     }
 
+    /// The composer's text box, and the caret in it, for UI tests.
+    pub(crate) fn composer_box(
+        &self,
+        cx: &App,
+    ) -> (gpui_kit::Bounds<Pixels>, Option<gpui_kit::Bounds<Pixels>>) {
+        let input = self.composer.read(cx).input().read(cx);
+        let caret = input.prepaint_caret_geometry();
+        let caret = caret.map(|caret| caret.cursor_bounds());
+        (input.input_bounds(), caret)
+    }
+
     /// The session state behind this view, for UI tests.
     pub(crate) fn session(&self) -> &Session {
         &self.session
@@ -4474,6 +4564,20 @@ impl Render for SessionView {
         self.transcript.say_finished(cx);
         self.transcript.follow_keyboard(drawn, window, cx);
         self.settle_hooks_notice(Conversation::Stays, window, cx);
+        self.focus.writes = self.writing(window, cx);
+        let room = self.footer_room(window, cx);
+        // The bar is back once what has its room is done.
+        let finds = room == FooterRoom::Neither || !window_fit::is_cramped(window);
+        if let Some((card, _)) = &self.card {
+            let alone = room.hides_composer(window);
+            let shape = match room {
+                FooterRoom::Request if alone => Shape::Alone,
+                FooterRoom::Both | FooterRoom::Request => Shape::Whole,
+                FooterRoom::Message | FooterRoom::Neither => Shape::Folded,
+            };
+            let mode = alone.then(|| self.settings.clone());
+            card.update(cx, |card, _| card.set_shape(shape, mode));
+        }
         v_flex()
             .id("session-view")
             .test_support()
@@ -4484,13 +4588,13 @@ impl Render for SessionView {
             .when(!self.is_side(), |this| {
                 this.child(self.render_title_bar(window, cx))
             })
-            .children(self.find.as_ref().map(|bar| {
+            .children(self.find.as_ref().filter(|_| finds).map(|bar| {
                 let progress = self.find_progress(cx);
                 bar.render(self.transcript.found(), progress, window, cx)
             }))
             .child(self.render_transcript(window, cx))
             .child(self.surfaces.watch_pointer())
-            .child(self.render_footer(window, cx))
+            .child(self.render_footer(room, window, cx))
             .child(self.focus.first_letter())
             .on_prepaint({
                 let view = cx.entity().downgrade();

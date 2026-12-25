@@ -164,6 +164,17 @@ pub(crate) fn is_strip(window: &Window) -> bool {
         && window.viewport_size().height < STRIP.to_pixels(window.rem_size())
 }
 
+/// Under this a phone's page can't hold a request with its answers and the
+/// message under it, even kept to a line.
+const CRAMPED: Rems = Rems(18.);
+
+/// Whether `window` is a phone's page with room for a request that waits or
+/// for the message, not both.
+pub(crate) fn is_cramped(window: &Window) -> bool {
+    Room::of(window) == Room::Page
+        && window.viewport_size().height < CRAMPED.to_pixels(window.rem_size())
+}
+
 /// Keeps Kit's notices, all of them, as wide as they fit in `window`, whose
 /// width they don't follow themselves.
 pub(crate) fn fit_notices(window: &Window, cx: &mut App) {
