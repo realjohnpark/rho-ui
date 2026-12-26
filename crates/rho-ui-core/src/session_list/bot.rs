@@ -8,15 +8,18 @@
 use std::{collections::HashSet, path::Path, sync::Arc};
 
 use super::{Parent, Row, SessionList, Source};
-use crate::{Bot, Child, MachineId, SessionKey};
+use crate::{Bot, Child, MachineId, SessionId, SessionKey};
 
-/// The id of the row of a bot whose private chat was never opened. No
-/// session's: rho names one by a UUID, which holds no colon.
-const NO_CHAT: &str = "bot:";
+/// Begins the id of what stands in for a bot's session not known yet
+/// ([`BotSeat::awaited`]). No session's: rho names one by a UUID, which holds
+/// no colon.
+const AWAITED: &str = "bot:";
 
 fn chat_key(machine: &MachineId, bot: &Bot) -> SessionKey {
-    let id = (bot.chat.as_ref()).map_or(NO_CHAT, |chat| chat.as_str());
-    SessionKey::new(machine.clone(), id.into())
+    match &bot.chat {
+        Some(chat) => SessionKey::new(machine.clone(), chat.clone().into()),
+        None => BotSeat::Chat.awaited(machine),
+    }
 }
 
 /// Where a bot speaks in a session.
@@ -28,11 +31,33 @@ pub enum BotSeat {
     Channel(String),
 }
 
+impl BotSeat {
+    /// Stands in for the session where `machine`'s bot speaks here, until its
+    /// daemon says which that is: no session has this key.
+    pub fn awaited(&self, machine: &MachineId) -> SessionKey {
+        let channel = match self {
+            Self::Chat => "",
+            Self::Channel(id) => id,
+        };
+        let id = format!("{AWAITED}{channel}");
+        SessionKey::new(machine.clone(), id.as_str().into())
+    }
+
+    /// The seat whose session `id` stands in for ([`Self::awaited`]); `None`
+    /// for a session's own.
+    pub fn of_awaited(id: &SessionId) -> Option<Self> {
+        Some(match id.as_str().strip_prefix(AWAITED)? {
+            "" => Self::Chat,
+            channel => Self::Channel(channel.to_owned()),
+        })
+    }
+}
+
 impl Row {
     /// Whether it is of a session: not of a bot's private chat before it was
     /// first opened.
     pub fn is_session(&self) -> bool {
-        self.id.id.as_str() != NO_CHAT
+        BotSeat::of_awaited(&self.id.id).is_none()
     }
 
     /// Where its machine's bot speaks in its session, if only what the
