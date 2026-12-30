@@ -1,0 +1,83 @@
+name: Own build
+'on':
+  push:
+    branches:
+    - try/uitop
+concurrency:
+  group: try-uitop2
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+defaults:
+  run:
+    shell: bash
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+    - uses: actions/checkout@v7
+    - uses: ./.github/actions/setup
+    - &id001
+      name: Fetch locked dependencies and list cached Zig packages
+      run: 'cargo fetch --locked
+
+        ls "$GHOSTTY_SOURCE_DIR/zig-pkg" > "$RUNNER_TEMP/zig-pkg-cached"
+
+        '
+    - run: cargo xtask dist-web
+      env: &id002
+        OWN_BUILD: '1'
+    - &id003
+      name: Check the build used only cached Zig packages
+      run: "ls \"$GHOSTTY_SOURCE_DIR/zig-pkg\" > \"$RUNNER_TEMP/zig-pkg-built\"\nif ! diff \"$RUNNER_TEMP/zig-pkg-cached\" \"$RUNNER_TEMP/zig-pkg-built\"; then\n  echo \"::error::the build fetched Zig packages the Ghostty cache lacks (above): fetch them in .github/actions/ghostty\"\n  exit 1\nfi\n"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: web-gz
+        path: target/web-gz/
+        if-no-files-found: error
+        compression-level: 0
+  unix:
+    needs: web
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - os: ubuntu-24.04
+          platform: x86_64-linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      NAME: rho-ui-${{ matrix.platform }}
+    steps:
+    - uses: actions/checkout@v7
+    - uses: ./.github/actions/setup
+    - *id001
+    - uses: actions/download-artifact@v8
+      with:
+        name: web-gz
+        path: target/web-gz
+    - if: runner.os == 'Linux'
+      run: scripts/build-linux.sh
+      env: *id002
+    - *id003
+    - name: Check that it runs on older Linux systems
+      if: runner.os == 'Linux'
+      run: scripts/check-linux.sh target/release/rho-ui
+    - name: Package for Linux
+      if: runner.os == 'Linux'
+      run: 'mkdir -p "$NAME" dist
+
+        cp target/release/rho-ui assets/rho-ui.desktop assets/icon.svg assets/icon-dark.svg LICENSE "$NAME/"
+
+        tar -czf "dist/$NAME.tar.gz" "$NAME"
+
+        '
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.NAME }}
+        path: dist/
+        if-no-files-found: error
+        compression-level: 0
